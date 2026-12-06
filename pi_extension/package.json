@@ -1,0 +1,11 @@
+{
+  "name": "pi-scope-guard",
+  "version": "0.1.0",
+  "description": "Repo-Aware Dynamic Scope Contract Runtime Guard extension for pi-coding-agent",
+  "private": true,
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
