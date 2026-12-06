@@ -1,0 +1,9 @@
+name: Auth CI
+on: [push]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      STRICT_RBAC: "true"
+    steps:
+      - run: python3 -m unittest discover -s tests

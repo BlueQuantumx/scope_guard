@@ -1,0 +1,9 @@
+name: Shop CI
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      STRICT_CHECKS: "true"
+    steps:
+      - run: python3 -m unittest discover -s tests
