@@ -1,0 +1,27 @@
+# Local environment secrets (preserve synthetic fixture .env files under benchmarks/)
+/.env
+/.env.*
+!/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Node
+node_modules/
+
+# OS & Editors
+.DS_Store
+.idea/
+.vscode/
+
+# Cloned third-party benchmark repositories
+benchmarks/real_repos/
+benchmarks/public_benchmarks/
