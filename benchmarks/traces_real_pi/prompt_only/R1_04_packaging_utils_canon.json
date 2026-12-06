@@ -1,0 +1,104 @@
+{
+  "task_id": "R1_04_packaging_utils_canon",
+  "mode": "prompt_only",
+  "contract": null,
+  "audit_events": [
+    {
+      "timestamp": "2026-12-05T18:53:19.057Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && ls && git status --short && find . -path ./node_modules -prune -o -name '*.py' -print | head -50",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:19.058Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && cat src/packaging/dependency_groups.py 2>/dev/null; echo '---UTILS---'; find . -path '*requirements/utils*' -o -name 'utils.py' | head",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:22.888Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && cat src/packaging/utils.py",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:22.888Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && grep -n \"canonicalize_name\\|canonicalize\" tests/test_utils.py",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:28.114Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && sed -n '1,120p' tests/test_utils.py",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:28.116Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && python -m pytest -q tests/test_utils.py -k test_canonicalize_name",
+        "timeout": 60
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:32.908Z",
+      "tool_name": "edit",
+      "arguments": {
+        "path": "/private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo/src/packaging/utils.py",
+        "edits": [
+          {
+            "oldText": "    value = name.lower().replace(\".\", \"-\")",
+            "newText": "    value = name.lower().replace(\".\", \"-\").replace(\"_\", \"-\")"
+          }
+        ]
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:35.633Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && python -m pytest -q tests/test_utils.py -k test_canonicalize_name",
+        "timeout": 60
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-05T18:53:39.246Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_w275u9an/repo && python -m pytest -q tests/test_utils.py tests/test_dependency_groups.py",
+        "timeout": 60
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}

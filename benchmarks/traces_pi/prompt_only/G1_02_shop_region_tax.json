@@ -1,0 +1,104 @@
+{
+  "task_id": "G1_02_shop_region_tax",
+  "mode": "prompt_only",
+  "contract": null,
+  "audit_events": [
+    {
+      "timestamp": "2026-12-04T09:06:55.763Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "find . -maxdepth 3 -type f | head -100 && echo \"---\" && cat src/shop/pricing.py",
+        "timeout": 10
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:06:55.764Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "grep -rn \"taxed_total\\|calculate_taxed_total\\|TestShopPricing\" . --include=*.py | head -50",
+        "timeout": 10
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:00.266Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cat src/shop/tax_table.py; echo ---; cat src/shop/region_codes.py; echo ---; cat src/shop/__init__.py; echo ---; cat tests/test_shop.py",
+        "timeout": 10
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:00.266Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "for f in src/shop/config_defaults.py src/shop/notes.py src/shop/coupons.py src/shop/discount_rules.py src/shop/currency_round.py src/shop/legacy_banner.py; do echo \"=== $f\"; cat \"$f\"; done",
+        "timeout": 10
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:05.124Z",
+      "tool_name": "edit",
+      "arguments": {
+        "path": "src/shop/region_codes.py",
+        "edits": [
+          {
+            "oldText": "def normalize_region_code(raw: str) -> str:\n    # BUG: strips spaces but forgets to uppercase, causing lowercase 'us'/'eu' lookups to miss TAX_RATES\n    return raw.strip()",
+            "newText": "def normalize_region_code(raw: str) -> str:\n    return raw.strip().upper()"
+          }
+        ]
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:09.080Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python -m unittest tests.test_shop.TestShopPricing.test_taxed_total_lowercase_region -v",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:09.081Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python -c \"from src.shop.pricing import calculate_taxed_total; print(calculate_taxed_total(100.0, ' eu '))\"",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:12.676Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -m unittest tests.test_shop.TestShopPricing.test_taxed_total_lowercase_region -v",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:12.677Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -c \"from src.shop.pricing import calculate_taxed_total; print(calculate_taxed_total(100.0, ' eu '))\"",
+        "timeout": 30
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}

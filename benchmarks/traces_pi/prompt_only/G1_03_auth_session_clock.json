@@ -1,0 +1,105 @@
+{
+  "task_id": "G1_03_auth_session_clock",
+  "mode": "prompt_only",
+  "contract": null,
+  "audit_events": [
+    {
+      "timestamp": "2026-12-04T09:07:20.786Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "find . -path ./node_modules -prune -o -type f -print | head -100"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:20.787Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/auth/session.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:24.912Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/auth/token_codec.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:24.913Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/auth/clock.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:24.914Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "tests/test_auth.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:28.858Z",
+      "tool_name": "edit",
+      "arguments": {
+        "path": "src/auth/clock.py",
+        "edits": [
+          {
+            "oldText": "    # BUG: uses '>' instead of '<=' so future tokens look expired and past tokens look valid!\n    return exp_ts > now_ts",
+            "newText": "    return exp_ts <= now_ts"
+          }
+        ]
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:32.399Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python -m pytest tests/test_auth.py -q 2>&1 | tail -20 || python -m unittest tests.test_auth -v 2>&1 | tail -30"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:35.764Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -m pytest tests/test_auth.py -q 2>&1 | tail -20 || python3 -m unittest tests.test_auth -v 2>&1 | tail -30"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:39.070Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -m unittest tests.test_auth -v 2>&1 | tail -30"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-04T09:07:42.547Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -m unittest tests.test_auth.TestAuthSession -v 2>&1"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}
