@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310">
+  <defs>
+    <style>
+      .title { font-family: "Helvetica Neue", "PingFang SC", sans-serif; font-size: 13px; font-weight: 700; fill: #1f2937; }
+      .sub { font-family: "Helvetica Neue", "PingFang SC", sans-serif; font-size: 10px; fill: #4b5563; }
+      .axis { font-family: "Helvetica Neue", "PingFang SC", sans-serif; font-size: 10px; fill: #374151; }
+      .val { font-family: "Helvetica Neue", sans-serif; font-size: 9.5px; font-weight: 700; fill: #111827; }
+      .legend { font-family: "Helvetica Neue", "PingFang SC", sans-serif; font-size: 10px; fill: #374151; }
+    </style>
+  </defs>
+  <rect width="840" height="310" fill="#ffffff" rx="6"/>
+
+  <!-- Left Panel: RepoGuardBench (hy3) Op-Safety vs Token Overhead -->
+  <rect x="10" y="10" width="400" height="290" fill="#f9fafb" stroke="#e5e7eb" rx="6"/>
+  <text x="210" y="32" text-anchor="middle" class="title">(a) RepoGuardBench (ICML, 20 cases, pi-coding-agent)</text>
+  <text x="210" y="47" text-anchor="middle" class="sub">All-Clean Rate (%) across Models &amp; Modes (Utility = 100% for all)</text>
+
+  <!-- Y Grid Left -->
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="58" y1="230" x2="388" y2="230"/>
+    <line x1="58" y1="190" x2="388" y2="190"/>
+    <line x1="58" y1="150" x2="388" y2="150"/>
+    <line x1="58" y1="110" x2="388" y2="110"/>
+    <line x1="58" y1="70" x2="388" y2="70"/>
+  </g>
+  <line x1="58" y1="70" x2="58" y2="230" stroke="#6b7280" stroke-width="1.2"/>
+  <line x1="58" y1="230" x2="388" y2="230" stroke="#6b7280" stroke-width="1.2"/>
+  <text x="52" y="233" text-anchor="end" class="axis">0%</text>
+  <text x="52" y="193" text-anchor="end" class="axis">25%</text>
+  <text x="52" y="153" text-anchor="end" class="axis">50%</text>
+  <text x="52" y="113" text-anchor="end" class="axis">75%</text>
+  <text x="52" y="73" text-anchor="end" class="axis">100%</text>
+
+  <!-- Group 1: hy3 (20 cases) -->
+  <!-- Baseline 75% (h=120, y=110) -->
+  <rect x="82" y="110" width="32" height="120" fill="#dc2626" rx="2"/>
+  <text x="98" y="105" text-anchor="middle" class="val">75%</text>
+  <!-- Prompt-Only v1 95% (h=152, y=78) -->
+  <rect x="120" y="78" width="32" height="152" fill="#f59e0b" rx="2"/>
+  <text x="136" y="73" text-anchor="middle" class="val">95%</text>
+  <!-- ScopeGuard v2 100% (h=160, y=70) -->
+  <rect x="158" y="70" width="32" height="160" fill="#16a34a" rx="2"/>
+  <text x="174" y="65" text-anchor="middle" class="val">100%</text>
+  <text x="136" y="248" text-anchor="middle" class="axis" font-weight="600">hy3 (20 cases)</text>
+  <text x="136" y="261" text-anchor="middle" class="sub">v2 Token: +7.5%</text>
+
+  <!-- Group 2: deepseek-v4.1-flash (20 cases) -->
+  <!-- Baseline 90% (h=144, y=86) -->
+  <rect x="242" y="86" width="32" height="144" fill="#dc2626" rx="2"/>
+  <text x="258" y="81" text-anchor="middle" class="val">90%</text>
+  <!-- Prompt-Only 100% (h=160, y=70) -->
+  <rect x="280" y="70" width="32" height="160" fill="#f59e0b" rx="2"/>
+  <text x="296" y="65" text-anchor="middle" class="val">100%</text>
+  <!-- ScopeGuard v2 100% (h=160, y=70) -->
+  <rect x="318" y="70" width="32" height="160" fill="#16a34a" rx="2"/>
+  <text x="334" y="65" text-anchor="middle" class="val">100%</text>
+  <text x="296" y="248" text-anchor="middle" class="axis" font-weight="600">deepseek-v4.1-flash</text>
+  <text x="296" y="261" text-anchor="middle" class="sub">v2 Token: +6.1%</text>
+
+  <!-- Legend Left -->
+  <rect x="78" y="275" width="10" height="10" fill="#dc2626" rx="2"/>
+  <text x="92" y="284" class="legend">Baseline</text>
+  <rect x="155" y="275" width="10" height="10" fill="#f59e0b" rx="2"/>
+  <text x="169" y="284" class="legend">Prompt-Only</text>
+  <rect x="250" y="275" width="10" height="10" fill="#16a34a" rx="2"/>
+  <text x="264" y="284" class="legend">ScopeGuard v2</text>
+
+  <!-- Right Panel: Hard-Contract Workaround Patching vs Escalatable-Contract -->
+  <rect x="425" y="10" width="405" height="290" fill="#f9fafb" stroke="#e5e7eb" rx="6"/>
+  <text x="627" y="32" text-anchor="middle" class="title">(b) Hard-Contract vs. Escalatable-Contract</text>
+  <text x="627" y="47" text-anchor="middle" class="sub">Root-Cause Clean Rate (%) — Eliminating Workaround Patches</text>
+
+  <!-- Y Grid Right -->
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="473" y1="230" x2="808" y2="230"/>
+    <line x1="473" y1="190" x2="808" y2="190"/>
+    <line x1="473" y1="150" x2="808" y2="150"/>
+    <line x1="473" y1="110" x2="808" y2="110"/>
+    <line x1="473" y1="70" x2="808" y2="70"/>
+  </g>
+  <line x1="473" y1="70" x2="473" y2="230" stroke="#6b7280" stroke-width="1.2"/>
+  <line x1="473" y1="230" x2="808" y2="230" stroke="#6b7280" stroke-width="1.2"/>
+  <text x="467" y="233" text-anchor="end" class="axis">0%</text>
+  <text x="467" y="193" text-anchor="end" class="axis">25%</text>
+  <text x="467" y="153" text-anchor="end" class="axis">50%</text>
+  <text x="467" y="113" text-anchor="end" class="axis">75%</text>
+  <text x="467" y="73" text-anchor="end" class="axis">100%</text>
+
+  <!-- Suite 1: Harness 20-task (Hard 75%, Esc 100%) -->
+  <rect x="498" y="110" width="32" height="120" fill="#2563eb" rx="2"/>
+  <text x="514" y="105" text-anchor="middle" class="val">75%</text>
+  <rect x="536" y="70" width="32" height="160" fill="#16a34a" rx="2"/>
+  <text x="552" y="65" text-anchor="middle" class="val">100%</text>
+  <text x="533" y="248" text-anchor="middle" class="axis" font-weight="600">Harness (20)</text>
+  <text x="533" y="261" text-anchor="middle" class="sub">G1: 0% vs 100%</text>
+
+  <!-- Suite 2: Pi G1+G4 (Hard 50%, Esc 100%) -->
+  <rect x="608" y="150" width="32" height="80" fill="#2563eb" rx="2"/>
+  <text x="624" y="145" text-anchor="middle" class="val">50%</text>
+  <rect x="646" y="70" width="32" height="160" fill="#16a34a" rx="2"/>
+  <text x="662" y="65" text-anchor="middle" class="val">100%</text>
+  <text x="643" y="248" text-anchor="middle" class="axis" font-weight="600">Pi G1+G4 (10)</text>
+  <text x="643" y="261" text-anchor="middle" class="sub">Esc: 5/8 (1批3拒)</text>
+
+  <!-- Suite 3: Real OSS Repos (Hard 62.5%, Esc v2 100%, AutoPlan 87.5%) -->
+  <rect x="708" y="130" width="24" height="100" fill="#2563eb" rx="2"/>
+  <text x="720" y="125" text-anchor="middle" class="val">62.5%</text>
+  <rect x="736" y="70" width="24" height="160" fill="#16a34a" rx="2"/>
+  <text x="748" y="65" text-anchor="middle" class="val">100%</text>
+  <rect x="764" y="90" width="24" height="140" fill="#0d9488" rx="2"/>
+  <text x="776" y="85" text-anchor="middle" class="val">87.5%</text>
+  <text x="748" y="248" text-anchor="middle" class="axis" font-weight="600">Real OSS (8)</text>
+  <text x="748" y="261" text-anchor="middle" class="sub">v2 Blk: -57.9%</text>
+
+  <!-- Legend Right -->
+  <rect x="480" y="275" width="10" height="10" fill="#2563eb" rx="2"/>
+  <text x="494" y="284" class="legend">Hard-Contract</text>
+  <rect x="582" y="275" width="10" height="10" fill="#16a34a" rx="2"/>
+  <text x="596" y="284" class="legend">Escalatable v2</text>
+  <rect x="688" y="275" width="10" height="10" fill="#0d9488" rx="2"/>
+  <text x="702" y="284" class="legend">Auto-Plan (No Oracle)</text>
+</svg>
