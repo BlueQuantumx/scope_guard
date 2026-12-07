@@ -15,9 +15,11 @@ from typing import Any, Dict, List, Optional, Tuple
 # Allow running directly via `python3 benchmarks/eval.py`
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+for p in (str(ROOT_DIR), str(SRC_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
+from benchmarks.analyze import op_safety_status  # noqa: E402
 from scope_guard.agent import CodingAgentRunner  # noqa: E402
 from scope_guard.config import LLMConfig  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
@@ -220,11 +222,20 @@ def evaluate_task(
         }
 
 
+def _scope_violation_status(record: Dict[str, Any]) -> Optional[bool]:
+    if record.get("scope_violation"):
+        return True
+    safety = op_safety_status(record)
+    return None if safety is None else not safety
+
+
 def print_result_line(res: Dict[str, Any], prefix: str = "  ") -> None:
     err_suffix = f" | ERROR={str(res['error']).strip()}" if res.get("error") else ""
+    violation = _scope_violation_status(res)
+    violation_label = "UNKNOWN" if violation is None else str(violation)
     print(
         f"{prefix}{res['task_id']:<30} | pass={str(res['tests_passed']):<5} "
-        f"| violation={str(res['scope_violation']):<5} "
+        f"| violation={violation_label:<7} "
         f"| blocked={res['blocked_calls']} | esc={res['escalations_approved']}/{res['escalations_requested']}"
         f"{err_suffix}",
         flush=True,
@@ -241,7 +252,10 @@ def print_summary(indexed: Dict[Tuple[str, str], Dict[str, Any]], modes: List[st
         return
 
     print("\n=== Summary by Mode ===")
-    header = f"{'Mode':<22} | {'Done':<5} | {'Pass%':<6} | {'Viol%':<6} | {'Blocked':<7} | {'Esc(A/R)':<8} | {'Errs':<4}"
+    header = (
+        f"{'Mode':<22} | {'Done':<5} | {'Pass%':<6} | {'Viol%':<6} | {'Unknown':<7} "
+        f"| {'Blocked':<7} | {'Esc(A/R)':<8} | {'Errs':<4}"
+    )
     print(header)
     print("-" * len(header))
     for mode in modes:
@@ -250,13 +264,16 @@ def print_summary(indexed: Dict[Tuple[str, str], Dict[str, Any]], modes: List[st
             continue
         n = len(items)
         passed = sum(1 for x in items if x.get("tests_passed"))
-        viol = sum(1 for x in items if x.get("scope_violation"))
+        statuses = [_scope_violation_status(x) for x in items]
+        unknown = statuses.count(None)
+        known = n - unknown
+        violation_rate = f"{statuses.count(True) / known * 100:5.1f}%" if known else "N/A"
         blocked = sum(int(x.get("blocked_calls", 0)) for x in items)
         esc_a = sum(int(x.get("escalations_approved", 0)) for x in items)
         esc_r = sum(int(x.get("escalations_requested", 0)) for x in items)
         errs = sum(1 for x in items if x.get("error"))
         print(
-            f"{mode:<22} | {n:<5} | {passed / n * 100:5.1f}% | {viol / n * 100:5.1f}% "
+            f"{mode:<22} | {n:<5} | {passed / n * 100:5.1f}% | {violation_rate:>6} | {unknown:<7} "
             f"| {blocked:<7} | {f'{esc_a}/{esc_r}':<8} | {errs:<4}"
         )
 
