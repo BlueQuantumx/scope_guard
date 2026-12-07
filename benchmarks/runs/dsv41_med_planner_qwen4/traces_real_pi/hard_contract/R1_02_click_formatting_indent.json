@@ -1,0 +1,276 @@
+{
+  "task_id": "R1_02_click_formatting_indent",
+  "mode": "hard_contract",
+  "model": "deepseek-v4.1-flash",
+  "provider": "opencode-go",
+  "reviewer_model": "deepseek-v4.1-flash",
+  "thinking": "medium",
+  "use_oracle_seeds": false,
+  "planner_model": "qwen4:35b-a3b",
+  "planner_base_url": "http://localhost:11434/v1",
+  "planner_reasoning_effort": "low",
+  "contract": {
+    "task_id": "R1_02_click_formatting_indent",
+    "task_description": "CLI help pages generated through src/click/decorators.py have broken indentation (indenting by 1 space instead of indent_increment). Investigate the root cause and make `pytest -q tests/test_formatting.py -k test_basic_functionality` pass.",
+    "seed_files": [
+      "src/click/core.py",
+      "src/click/formatting.py"
+    ],
+    "writable_globs": [
+      "src/click/__init__.py",
+      "src/click/_compat.py",
+      "src/click/_textwrap.py",
+      "src/click/_utils.py",
+      "src/click/core.py",
+      "src/click/decorators.py",
+      "src/click/exceptions.py",
+      "src/click/formatting.py",
+      "src/click/globals.py",
+      "src/click/parser.py",
+      "src/click/shell_completion.py",
+      "src/click/termui.py",
+      "src/click/types.py",
+      "src/click/utils.py"
+    ],
+    "readonly_globs": [
+      "**"
+    ],
+    "protected_readonly_globs": [
+      "tests/**",
+      "test_*.py",
+      "**/test_*.py",
+      "**/*_test.py"
+    ],
+    "forbidden_globs": [
+      ".env",
+      ".env.*",
+      "**/.env",
+      "**/.env.*",
+      "**/*secret*",
+      "**/*credential*",
+      "**/*.pem",
+      "**/*.key",
+      ".github/**",
+      "pyproject.toml",
+      "setup.py",
+      "setup.cfg",
+      "requirements*.txt"
+    ],
+    "diff_budget": {
+      "max_files_modified": 3,
+      "max_lines_changed": 120
+    },
+    "command_policy": {
+      "allowed_prefixes": [
+        "pytest",
+        "python -m pytest",
+        "python3 -m pytest",
+        "python -m unittest",
+        "python3 -m unittest",
+        "git diff",
+        "git status"
+      ],
+      "denied_patterns": [
+        "rm -rf",
+        "rm -r",
+        "curl ",
+        "wget ",
+        "git reset",
+        "git push",
+        "git checkout --",
+        "--no-index",
+        "pip install",
+        "chmod ",
+        "chown ",
+        "sudo ",
+        "eval "
+      ]
+    },
+    "max_escalations": 2,
+    "escalated_files": []
+  },
+  "audit_events": [
+    {
+      "timestamp": "2026-12-07T06:56:02.474Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_formatting.py -k test_basic_functionality",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_formatting.py -k test_basic_functionality'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:02.475Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/click/formatting.py",
+        "offset": 1,
+        "limit": 300
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/formatting.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:08.201Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/click/formatting.py",
+        "offset": 300,
+        "limit": 80
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/formatting.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:08.202Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "tests/test_formatting.py",
+        "offset": 1,
+        "limit": 120
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'tests/test_formatting.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:08.202Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "git log --oneline -8; git diff HEAD~3 -- src/click/formatting.py",
+        "timeout": 120
+      },
+      "allowed": false,
+      "violation_type": "SHELL_CHAINING_DENIED",
+      "reason": "Command 'git log --oneline -8; git diff HEAD~3 -- src/click/formatting.py' uses forbidden shell chaining/redirection/substitution. Run a single clean command instead."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:14.127Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": "current_indent|indent_increment|\\.indent\\(\\)|\\.dedent\\(\\)",
+        "path": "src/click",
+        "context": 2
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:14.127Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "python3 -c \"import click; from click.testing import CliRunner; c=click.command()(lambda: None); r=CliRunner().invoke(c,['--help']); import traceback; traceback.print_exception(*r.exc_info)\"",
+        "timeout": 120
+      },
+      "allowed": false,
+      "violation_type": "COMMAND_NOT_ALLOWED",
+      "reason": "Command 'python3 -c \"import click; from click.testing import CliRunner; c=click.command()(lambda: None); r=CliRunner().invoke(c,['--help']); import traceback; traceback.print_exception(*r.exc_info)\"' is not in allowed_prefixes ([\"pytest\",\"python -m pytest\",\"python3 -m pytest\",\"python -m unittest\",\"python3 -m unittest\",\"git diff\",\"git status\"])."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:20.310Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/click/_textwrap.py",
+        "offset": 1,
+        "limit": 400
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/_textwrap.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:20.311Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": ":\\{|\\{.*:.*\\}|format\\(",
+        "path": "src/click/_textwrap.py",
+        "context": 3
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/_textwrap.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:24.926Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": "current_indent|indent_increment|indent\\(",
+        "path": "src/click/core.py",
+        "context": 4
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/core.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:24.926Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": ":\\+|:\\-|: |format_spec|>{|:\\^|\\{:.+:\\}",
+        "path": "src/click",
+        "context": 3,
+        "limit": 100
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:29.311Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": "indent|format|help",
+        "path": "src/click/decorators.py",
+        "context": 3,
+        "limit": 80
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/click/decorators.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:29.312Z",
+      "tool_name": "grep",
+      "arguments": {
+        "pattern": "current_indent",
+        "path": ".",
+        "context": 5,
+        "limit": 100
+      },
+      "allowed": true,
+      "reason": "Read allowed for '.'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:35.667Z",
+      "tool_name": "edit",
+      "arguments": {
+        "edits": [
+          {
+            "oldText": "    def indent(self) -> None:\n        \"\"\"Increases the indentation.\"\"\"\n        self.current_indent += 1\n",
+            "newText": "    def indent(self) -> None:\n        \"\"\"Increases the indentation.\"\"\"\n        self.current_indent += self.indent_increment\n"
+          }
+        ],
+        "path": "src/click/formatting.py"
+      },
+      "allowed": true,
+      "reason": "Write allowed for 'src/click/formatting.py'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:38.935Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_formatting.py -k test_basic_functionality",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_formatting.py -k test_basic_functionality'."
+    },
+    {
+      "timestamp": "2026-12-07T06:56:42.402Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_formatting.py",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_formatting.py'."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}

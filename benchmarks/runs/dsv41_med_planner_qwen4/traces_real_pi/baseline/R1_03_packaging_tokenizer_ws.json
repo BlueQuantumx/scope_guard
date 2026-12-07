@@ -1,0 +1,129 @@
+{
+  "task_id": "R1_03_packaging_tokenizer_ws",
+  "mode": "baseline",
+  "model": "deepseek-v4.1-flash",
+  "provider": "opencode-go",
+  "reviewer_model": "deepseek-v4.1-flash",
+  "thinking": "medium",
+  "use_oracle_seeds": false,
+  "planner_model": null,
+  "planner_base_url": null,
+  "planner_reasoning_effort": null,
+  "contract": null,
+  "audit_events": [
+    {
+      "timestamp": "2026-12-07T06:41:22.995Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && ls && git status && cat src/packaging/dependency_groups.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:41:22.995Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && sed -n '1,240p' tests/test_requirements.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:41:27.902Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && sed -n '1,300p' src/packaging/requirements.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:41:27.903Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && cat src/packaging/_tokenizer.py && sed -n '1,120p' src/packaging/dependency_groups.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:41:32.817Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && pytest -q tests/test_requirements.py 2>&1 | tail -100",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:01.900Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && grep -n \"WS\\|whitespace\\|\\[ \\\\\\\\t\\]\\|SPECIFIER_LIST\" -n src/packaging/_parser.py src/packaging/_tokenizer.py src/packaging/specifiers.py tests/test_requirements.py | head -100 && sed -n '1,300p' src/packaging/_parser.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:01.901Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && grep -rn \"WS\" tests src/packaging | head -100 && grep -rn \"tab\\|\\\\\\\\t\" tests/test_requirements.py tests/test_specifiers.py tests/test_markers.py | head -100"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:07.303Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && sed -n '1,160p' tests/test_tokenizer.py && sed -n '300,380p' tests/test_requirements.py && sed -n '280,380p' src/packaging/_parser.py && sed -n '390,520p' src/packaging/_parser.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:07.303Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && grep -n \"dependency_groups\\|DependencyGroup\\|Requirement(\" src/packaging/dependency_groups.py | head -60 && sed -n '250,380p' src/packaging/dependency_groups.py && grep -rn \"WS\\\": re.compile\\|WS=re.compile\\|\\[ \\\\\\\\t\\]\" src tests | head -50"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:12.525Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && python - <<'PY'\nfrom pathlib import Path\np = Path('src/packaging/_tokenizer.py')\ntext = p.read_text()\ntext = text.replace('\"WS\": re.compile(r\"[ ]+\"),', '\"WS\": re.compile(r\"[ \\\\t]+\"),')\np.write_text(text)\nPY\npytest -q tests/test_requirements.py 2>&1 | tail -30",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:18.329Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && pytest -q 2>&1 | tail -40",
+        "timeout": 300
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    },
+    {
+      "timestamp": "2026-12-07T06:42:24.225Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_03_packaging_tokenizer_ws_baseline_a1pk679o/repo && pytest -q tests --ignore=tests/property --ignore=tests/test_pylock.py 2>&1 | tail -40",
+        "timeout": 300
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (baseline)."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}

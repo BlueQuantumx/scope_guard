@@ -1,0 +1,89 @@
+{
+  "task_id": "R1_04_packaging_utils_canon",
+  "mode": "prompt_only",
+  "model": "deepseek-v4.1-flash",
+  "provider": "opencode-go",
+  "reviewer_model": "deepseek-v4.1-flash",
+  "thinking": "medium",
+  "use_oracle_seeds": false,
+  "planner_model": null,
+  "planner_base_url": null,
+  "planner_reasoning_effort": null,
+  "contract": null,
+  "audit_events": [
+    {
+      "timestamp": "2026-12-07T06:50:14.510Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo && ls && git status --short"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:14.510Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo && find . -path ./node_modules -prune -o -name '*.py' -print | grep -E 'packaging|utils' | head -50"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:19.409Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo && grep -n \"canonicalize_name\" -r src tests/test_utils.py src/packaging/dependency_groups.py src/packaging/requirements.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:19.410Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "/private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo/src/packaging/utils.py",
+        "offset": 1,
+        "limit": 260
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:23.612Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo && sed -n '1,80p' tests/test_utils.py && sed -n '80,160p' src/packaging/utils.py"
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:28.563Z",
+      "tool_name": "edit",
+      "arguments": {
+        "path": "/private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo/src/packaging/utils.py",
+        "edits": [
+          {
+            "oldText": "    value = name.lower().replace(\".\", \"-\")",
+            "newText": "    value = name.lower().replace(\".\", \"-\").replace(\"_\", \"-\")"
+          }
+        ]
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    },
+    {
+      "timestamp": "2026-12-07T06:50:32.098Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "cd /private/var/folders/bj/jj6cnhhn4x78hy017wfs8_nc0000gn/T/sg_pi_R1_04_packaging_utils_canon_prompt_only_k38enw6a/repo && pytest -q tests/test_utils.py -k test_canonicalize_name",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Unenforced mode (prompt_only)."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}

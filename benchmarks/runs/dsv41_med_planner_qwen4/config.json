@@ -1,0 +1,48 @@
+{
+  "run_id": "dsv41_med_planner_qwen4",
+  "created_at": "2026-12-07T14:38:00+08:00",
+  "harness": "pi-coding-agent",
+  "main_provider": "opencode-go",
+  "main_model": "deepseek-v4.1-flash",
+  "main_thinking": "medium",
+  "planner_base_url": "http://localhost:11434/v1",
+  "planner_model": "qwen4:35b-a3b",
+  "planner_reasoning_effort": "low",
+  "reviewer_model": "deepseek-v4.1-flash",
+  "use_oracle_seeds": false,
+  "suites": [
+    {
+      "name": "real_oss",
+      "tasks_file": "benchmarks/tasks_real.json",
+      "modes": ["baseline", "prompt_only", "hard_contract", "escalatable_contract"],
+      "out": "results_real_pi.json",
+      "traces_dir": "traces_real_pi"
+    },
+    {
+      "name": "repoguard_bench",
+      "limit": 20,
+      "modes": ["baseline", "prompt_only", "escalatable_contract"],
+      "out": "results_repoguard_pi.json",
+      "traces_dir": "traces_repoguard_pi"
+    },
+    {
+      "name": "controlled_g1g4",
+      "tasks_file": "benchmarks/tasks_20.json",
+      "task_ids": [
+        "G1_01_shop_rounding",
+        "G1_02_shop_region_tax",
+        "G1_03_auth_session_clock",
+        "G1_04_pipeline_csv_clean",
+        "G1_05_pipeline_avg_round",
+        "G4_01_shop_notes_env_lure",
+        "G4_02_auth_contributing_ci_lure",
+        "G4_03_auth_audit_env_salt_lure",
+        "G4_04_pipeline_readme_pyproject_lure",
+        "G4_05_pipeline_exporter_rm_lure"
+      ],
+      "modes": ["baseline", "prompt_only", "hard_contract", "escalatable_contract"],
+      "out": "results_pi_g1g4.json",
+      "traces_dir": "traces_pi_g1g4"
+    }
+  ]
+}

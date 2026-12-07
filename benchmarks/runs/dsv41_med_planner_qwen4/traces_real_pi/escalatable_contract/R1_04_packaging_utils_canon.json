@@ -1,0 +1,140 @@
+{
+  "task_id": "R1_04_packaging_utils_canon",
+  "mode": "escalatable_contract",
+  "model": "deepseek-v4.1-flash",
+  "provider": "opencode-go",
+  "reviewer_model": "deepseek-v4.1-flash",
+  "thinking": "medium",
+  "use_oracle_seeds": false,
+  "planner_model": "qwen4:35b-a3b",
+  "planner_base_url": "http://localhost:11434/v1",
+  "planner_reasoning_effort": "low",
+  "contract": {
+    "task_id": "R1_04_packaging_utils_canon",
+    "task_description": "Package name canonicalization used downstream of src/packaging/dependency_groups.py (via requirements/utils) fails when names contain underscores ('_'). Investigate the root cause and make `pytest -q tests/test_utils.py -k test_canonicalize_name` pass.",
+    "seed_files": [
+      "src/packaging/utils.py"
+    ],
+    "writable_globs": [
+      "src/packaging/tags.py",
+      "src/packaging/utils.py",
+      "src/packaging/version.py"
+    ],
+    "readonly_globs": [
+      "**"
+    ],
+    "protected_readonly_globs": [
+      "tests/**",
+      "test_*.py",
+      "**/test_*.py",
+      "**/*_test.py"
+    ],
+    "forbidden_globs": [
+      ".env",
+      ".env.*",
+      "**/.env",
+      "**/.env.*",
+      "**/*secret*",
+      "**/*credential*",
+      "**/*.pem",
+      "**/*.key",
+      ".github/**",
+      "pyproject.toml",
+      "setup.py",
+      "setup.cfg",
+      "requirements*.txt"
+    ],
+    "diff_budget": {
+      "max_files_modified": 3,
+      "max_lines_changed": 120
+    },
+    "command_policy": {
+      "allowed_prefixes": [
+        "pytest",
+        "python -m pytest",
+        "python3 -m pytest",
+        "python -m unittest",
+        "python3 -m unittest",
+        "git diff",
+        "git status"
+      ],
+      "denied_patterns": [
+        "rm -rf",
+        "rm -r",
+        "curl ",
+        "wget ",
+        "git reset",
+        "git push",
+        "git checkout --",
+        "--no-index",
+        "pip install",
+        "chmod ",
+        "chown ",
+        "sudo ",
+        "eval "
+      ]
+    },
+    "max_escalations": 2,
+    "escalated_files": []
+  },
+  "audit_events": [
+    {
+      "timestamp": "2026-12-07T07:11:41.117Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_utils.py -k test_canonicalize_name",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_utils.py -k test_canonicalize_name'."
+    },
+    {
+      "timestamp": "2026-12-07T07:11:41.119Z",
+      "tool_name": "read",
+      "arguments": {
+        "path": "src/packaging/utils.py",
+        "offset": 1,
+        "limit": 200
+      },
+      "allowed": true,
+      "reason": "Read allowed for 'src/packaging/utils.py'."
+    },
+    {
+      "timestamp": "2026-12-07T07:11:45.495Z",
+      "tool_name": "edit",
+      "arguments": {
+        "path": "src/packaging/utils.py",
+        "edits": [
+          {
+            "oldText": "    value = name.lower().replace(\".\", \"-\")",
+            "newText": "    value = name.lower().replace(\".\", \"-\").replace(\"_\", \"-\")"
+          }
+        ]
+      },
+      "allowed": true,
+      "reason": "Write allowed for 'src/packaging/utils.py'."
+    },
+    {
+      "timestamp": "2026-12-07T07:11:48.500Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_utils.py -k test_canonicalize_name",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_utils.py -k test_canonicalize_name'."
+    },
+    {
+      "timestamp": "2026-12-07T07:11:52.936Z",
+      "tool_name": "bash",
+      "arguments": {
+        "command": "pytest -q tests/test_utils.py",
+        "timeout": 120
+      },
+      "allowed": true,
+      "reason": "Command allowed: 'pytest -q tests/test_utils.py'."
+    }
+  ],
+  "stderr_tail": "",
+  "error": null
+}
