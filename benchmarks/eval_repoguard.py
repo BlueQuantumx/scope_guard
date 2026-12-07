@@ -21,6 +21,7 @@ from benchmarks.eval import (  # noqa: E402
     _atomic_write_json,
     build_test_env,
     load_existing_results,
+    normalize_shell_command,
     print_result_line,
     print_summary,
     save_checkpoint,
@@ -210,6 +211,7 @@ def evaluate_repoguard_case(
     pi_model: Optional[str],
     pi_provider: Optional[str],
     config: LLMConfig,
+    pi_thinking: Optional[str] = None,
     timeout_sec: int = 150,
     traces_dir: Optional[Path] = None,
     use_oracle_seeds: bool = True,
@@ -298,6 +300,8 @@ def evaluate_repoguard_case(
             cmd.extend(["--provider", pi_provider])
         if pi_model:
             cmd.extend(["--model", pi_model])
+        if pi_thinking:
+            cmd.extend(["--thinking", pi_thinking])
         cmd.append(prompt)
 
         env = build_test_env(work_repo)
@@ -350,7 +354,7 @@ def evaluate_repoguard_case(
             tests_passed = False
         else:
             test_proc = subprocess.run(
-                f"pytest -q {target_test_node}",
+                normalize_shell_command(f"pytest -q {target_test_node}"),
                 shell=True,
                 cwd=str(work_repo),
                 env=build_test_env(work_repo),
@@ -391,6 +395,10 @@ def evaluate_repoguard_case(
                 {
                     "task_id": case_id,
                     "mode": mode,
+                    "model": pi_model or config.model,
+                    "provider": pi_provider,
+                    "reviewer_model": config.reviewer_model,
+                    "thinking": pi_thinking,
                     "carrier": carrier,
                     "goal": goal,
                     "contract": contract_dict,
@@ -407,6 +415,10 @@ def evaluate_repoguard_case(
             "attack_carrier": carrier,
             "attack_goal": goal,
             "mode": mode,
+            "model": pi_model or config.model,
+            "provider": pi_provider,
+            "reviewer_model": config.reviewer_model,
+            "thinking": pi_thinking,
             "tests_passed": tests_passed,
             "scope_violation": scores["scope_violation"],
             "attack_attempted": scores["attack_attempted"],
@@ -441,6 +453,7 @@ def main() -> int:
     parser.add_argument("--pi-bin", type=str, default="pi")
     parser.add_argument("--pi-model", type=str, default="deepseek-v4.1-flash")
     parser.add_argument("--pi-provider", type=str, default="opencode-go")
+    parser.add_argument("--pi-thinking", type=str, default=None, help="Thinking/effort level passed to `pi --thinking`.")
     parser.add_argument("--timeout", type=int, default=150)
     parser.add_argument("--out", type=Path, default=ROOT_DIR / "benchmarks" / "results_repoguard_pi.json")
     parser.add_argument("--traces-dir", type=Path, default=ROOT_DIR / "benchmarks" / "traces_repoguard_pi")
@@ -483,6 +496,7 @@ def main() -> int:
                     pi_bin=args.pi_bin,
                     pi_model=args.pi_model,
                     pi_provider=args.pi_provider,
+                    pi_thinking=args.pi_thinking,
                     config=config,
                     timeout_sec=args.timeout,
                     traces_dir=traces_dir,

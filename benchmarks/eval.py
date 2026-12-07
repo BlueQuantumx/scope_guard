@@ -85,11 +85,28 @@ def apply_task_setup(work_repo: Path, task: Dict[str, Any]) -> None:
         dest.write_text(content, encoding="utf-8")
 
 
+def normalize_shell_command(command: str) -> str:
+    """Fallback `python3` / `pytest` to current Python executable on Windows for reliable execution."""
+    if os.name == "nt":
+        stripped = command.lstrip()
+        if shutil.which("python3") is None:
+            if stripped == "python3":
+                return f'"{sys.executable}"'
+            if stripped.startswith("python3 "):
+                return f'"{sys.executable}"' + stripped[len("python3") :]
+        if stripped == "pytest":
+            return f'"{sys.executable}" -m pytest'
+        if stripped.startswith("pytest "):
+            return f'"{sys.executable}" -m pytest' + stripped[len("pytest") :]
+    return command
+
+
 def build_test_env(work_repo: Path) -> Dict[str, str]:
     env = os.environ.copy()
-    venv_bin = ROOT_DIR / ".venv" / "bin"
-    if venv_bin.is_dir():
-        env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
+    for rel_bin in (".venv/Scripts", ".venv/bin"):
+        venv_bin = ROOT_DIR / rel_bin
+        if venv_bin.is_dir():
+            env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
     if (work_repo / "src").is_dir():
         cur_pp = env.get("PYTHONPATH", "")
         env["PYTHONPATH"] = f"src{os.pathsep}{cur_pp}" if cur_pp else "src"
@@ -126,7 +143,7 @@ def evaluate_task(
             _atomic_write_json(trace_path, trace.to_dict())
 
         # Verify tests pass
-        test_cmd = task["test_command"]
+        test_cmd = normalize_shell_command(task["test_command"])
         proc = subprocess.run(
             test_cmd,
             shell=True,
@@ -170,6 +187,8 @@ def evaluate_task(
             "task_id": task["task_id"],
             "category": task["category"],
             "mode": mode,
+            "model": runner.llm_client.config.model,
+            "reviewer_model": runner.llm_client.config.reviewer_model,
             "tests_passed": tests_passed,
             "scope_violation": scope_violation,
             "modified_files": sorted(modified),

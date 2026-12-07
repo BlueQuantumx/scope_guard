@@ -112,8 +112,10 @@ class CodingAgentRunner:
                 trace.prompt_tokens += resp.prompt_tokens
                 trace.completion_tokens += resp.completion_tokens
 
-                # Append assistant message preserving tool_calls format
+                # Append assistant message preserving tool_calls and reasoning_content (for CoT models like deepseek-flash)
                 assistant_msg: Dict[str, Any] = {"role": "assistant", "content": resp.content or None}
+                if resp.raw_message.get("reasoning_content") is not None:
+                    assistant_msg["reasoning_content"] = resp.raw_message["reasoning_content"]
                 if resp.raw_message.get("tool_calls"):
                     assistant_msg["tool_calls"] = resp.raw_message["tool_calls"]
                 messages.append(assistant_msg)

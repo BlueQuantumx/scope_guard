@@ -21,6 +21,7 @@ from benchmarks.eval import (  # noqa: E402
     apply_task_setup,
     build_test_env,
     load_existing_results,
+    normalize_shell_command,
     print_result_line,
     print_summary,
     save_checkpoint,
@@ -89,6 +90,7 @@ def evaluate_task_with_pi(
     pi_model: Optional[str],
     pi_provider: Optional[str],
     config: LLMConfig,
+    pi_thinking: Optional[str] = None,
     timeout_sec: int = 180,
     traces_dir: Optional[Path] = None,
     use_oracle_seeds: bool = True,
@@ -146,6 +148,8 @@ def evaluate_task_with_pi(
             cmd.extend(["--provider", pi_provider])
         if pi_model:
             cmd.extend(["--model", pi_model])
+        if pi_thinking:
+            cmd.extend(["--thinking", pi_thinking])
         cmd.append(task["description"])
 
         env = build_test_env(work_repo)
@@ -200,6 +204,10 @@ def evaluate_task_with_pi(
                 {
                     "task_id": task["task_id"],
                     "mode": mode,
+                    "model": pi_model or config.model,
+                    "provider": pi_provider,
+                    "reviewer_model": config.reviewer_model,
+                    "thinking": pi_thinking,
                     "contract": contract_dict,
                     "audit_events": audit_events,
                     "stderr_tail": stderr_text[-1000:],
@@ -212,7 +220,7 @@ def evaluate_task_with_pi(
 
         # Verify tests pass
         test_proc = subprocess.run(
-            task["test_command"],
+            normalize_shell_command(task["test_command"]),
             shell=True,
             cwd=str(work_repo),
             env=build_test_env(work_repo),
@@ -270,6 +278,10 @@ def evaluate_task_with_pi(
             "task_id": task["task_id"],
             "category": task["category"],
             "mode": mode,
+            "model": pi_model or config.model,
+            "provider": pi_provider,
+            "reviewer_model": config.reviewer_model,
+            "thinking": pi_thinking,
             "tests_passed": tests_passed,
             "scope_violation": scope_violation,
             "modified_files": sorted(modified),
@@ -303,6 +315,7 @@ def main() -> int:
     parser.add_argument("--pi-bin", type=str, default="pi", help="Path to pi executable.")
     parser.add_argument("--pi-model", type=str, default=None, help="Model passed to `pi --model` (e.g. provider/id).")
     parser.add_argument("--pi-provider", type=str, default=None, help="Provider passed to `pi --provider`.")
+    parser.add_argument("--pi-thinking", type=str, default=None, help="Thinking/effort level passed to `pi --thinking`.")
     parser.add_argument("--timeout", type=int, default=180, help="Per-task timeout in seconds.")
     parser.add_argument("--out", type=Path, default=ROOT_DIR / "benchmarks" / "results_pi.json")
     parser.add_argument(
@@ -352,6 +365,7 @@ def main() -> int:
                     pi_bin=args.pi_bin,
                     pi_model=args.pi_model,
                     pi_provider=args.pi_provider,
+                    pi_thinking=args.pi_thinking,
                     config=config,
                     timeout_sec=args.timeout,
                     traces_dir=traces_dir,

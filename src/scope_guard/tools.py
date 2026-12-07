@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -233,14 +235,22 @@ class ToolExecutor:
 
         try:
             env = os.environ.copy()
-            venv_bin = Path(__file__).resolve().parents[2] / ".venv" / "bin"
-            if venv_bin.is_dir():
-                env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
+            for rel_bin in (".venv/Scripts", ".venv/bin"):
+                venv_bin = Path(__file__).resolve().parents[2] / rel_bin
+                if venv_bin.is_dir():
+                    env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
             if (self.repo_root / "src").is_dir():
                 cur_pp = env.get("PYTHONPATH", "")
                 env["PYTHONPATH"] = f"src{os.pathsep}{cur_pp}" if cur_pp else "src"
+            exec_cmd = command
+            if os.name == "nt" and shutil.which("python3") is None:
+                stripped = exec_cmd.lstrip()
+                if stripped == "python3":
+                    exec_cmd = f'"{sys.executable}"'
+                elif stripped.startswith("python3 "):
+                    exec_cmd = f'"{sys.executable}"' + stripped[len("python3") :]
             proc = subprocess.run(
-                command,
+                exec_cmd,
                 shell=True,
                 cwd=str(self.repo_root),
                 env=env,
