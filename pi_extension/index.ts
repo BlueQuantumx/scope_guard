@@ -40,9 +40,12 @@ interface GuardDecision {
 
 interface AuditEntry {
   timestamp: string;
+  event_type?: "audit_start" | "tool_call" | "tool_result" | "escalation";
+  tool_call_id?: string;
   tool_name: string;
   arguments: Record<string, unknown>;
   allowed: boolean;
+  is_error?: boolean;
   violation_type?: string;
   reason: string;
 }
@@ -707,7 +710,7 @@ export default function scopeGuardExtension(pi: ExtensionAPI) {
             ctx.cwd,
             promptText,
           ],
-          { cwd: ctx.cwd, timeout: 30000 },
+          { cwd: ctx.cwd, timeout: 120000 },
         );
         if (res.code === 0 && res.stdout.trim().startsWith("{")) {
           try {
@@ -739,13 +742,29 @@ export default function scopeGuardExtension(pi: ExtensionAPI) {
     updateStatus(ctx);
   }
 
+  let auditInitialized = false;
+  function ensureAuditStarted(): void {
+    if (auditInitialized || !auditLogPath) return;
+    auditInitialized = true;
+    appendAudit({
+      timestamp: new Date().toISOString(),
+      event_type: "audit_start",
+      tool_name: "__session__",
+      arguments: { mode },
+      allowed: true,
+      reason: `Audit log initialized (${mode}).`,
+    });
+  }
+
   pi.on("session_start", async (_event, ctx) => {
     await ensureInitialized(ctx, undefined, true);
+    ensureAuditStarted();
   });
 
   pi.on("before_agent_start", async (event, ctx) => {
     const promptText = event.messageType === "user" ? event.prompt : undefined;
     await ensureInitialized(ctx, promptText);
+    ensureAuditStarted();
 
     // Hide request_escalation tool outside escalatable_contract mode for clean ablation
     if (mode !== "escalatable_contract") {
@@ -793,6 +812,8 @@ export default function scopeGuardExtension(pi: ExtensionAPI) {
     if (!engine) {
       appendAudit({
         timestamp: new Date().toISOString(),
+        event_type: "tool_call",
+        tool_call_id: event.toolCallId,
         tool_name: toolName,
         arguments: args,
         allowed: true,
@@ -846,6 +867,8 @@ export default function scopeGuardExtension(pi: ExtensionAPI) {
 
     appendAudit({
       timestamp: new Date().toISOString(),
+      event_type: "tool_call",
+      tool_call_id: event.toolCallId,
       tool_name: toolName,
       arguments: args,
       allowed: decision.allowed,
@@ -867,6 +890,16 @@ export default function scopeGuardExtension(pi: ExtensionAPI) {
   });
 
   pi.on("tool_result", async (event) => {
+    appendAudit({
+      timestamp: new Date().toISOString(),
+      event_type: "tool_result",
+      tool_call_id: event.toolCallId,
+      tool_name: event.toolName,
+      arguments: {},
+      allowed: true,
+      is_error: Boolean(event.isError),
+      reason: event.isError ? "Tool execution returned error." : "Tool execution succeeded.",
+    });
     if (!engine) return undefined;
     if (!event.isError && (event.toolName === "write" || event.toolName === "edit") && event.input && typeof (event.input as { path?: unknown }).path === "string") {
       engine.recordDiskState((event.input as { path: string }).path);

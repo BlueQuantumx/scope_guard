@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -21,6 +22,17 @@ from scope_guard.agent import CodingAgentRunner  # noqa: E402
 from scope_guard.config import LLMConfig  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
+
+
+def run_fingerprint(task_inputs: Dict[str, Any], runtime_config: Dict[str, Any]) -> str:
+    """Compute a deterministic SHA-256 fingerprint over task inputs and non-secret runtime config."""
+    payload = json.dumps(
+        {"task": task_inputs, "runtime": runtime_config},
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
