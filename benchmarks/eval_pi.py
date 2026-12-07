@@ -34,7 +34,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_PI_VERSION = "6"
+EVAL_PI_VERSION = "7"
 PI_EXTENSION_PATH = ROOT_DIR / "pi_extension" / "index.ts"
 IGNORED_SNAPSHOT_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv"}
 
@@ -672,6 +672,46 @@ def resolve_pi_command(pi_bin: str) -> List[str]:
     return [pi_bin]
 
 
+def _decode_pi_output(output: Union[str, bytes, None]) -> str:
+    if isinstance(output, bytes):
+        return output.decode("utf-8", errors="replace")
+    return output or ""
+
+
+def run_pi_command(
+    cmd: List[str],
+    work_repo: Path,
+    env: Dict[str, str],
+    timeout_sec: int,
+    error_tail_chars: int = 400,
+) -> Tuple[str, str, Optional[str]]:
+    """Run Pi non-interactively and retain any output recovered after a timeout."""
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(work_repo),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_sec,
+        )
+    except subprocess.TimeoutExpired as exc:
+        # Timeout output can be bytes even when subprocess.run was called in text mode.
+        return _decode_pi_output(exc.stdout), _decode_pi_output(exc.stderr), f"pi timed out after {timeout_sec}s"
+    except FileNotFoundError:
+        return "", "", f"pi launcher '{cmd[0]}' not found"
+
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+    if proc.returncode != 0:
+        err_tail = (stderr or stdout).strip()[-error_tail_chars:]
+        return stdout, stderr, f"pi exited {proc.returncode}: {err_tail}"
+    return stdout, stderr, None
+
+
 def build_pi_runtime_config(
     mode: str,
     pi_provider: Optional[str],
@@ -791,27 +831,7 @@ def evaluate_task_with_pi(
         if config.reviewer_model and not env.get("REVIEWER_MODEL"):
             env["REVIEWER_MODEL"] = config.reviewer_model
 
-        error: Optional[str] = None
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            proc = subprocess.run(
-                cmd,
-                cwd=str(work_repo),
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_sec,
-            )
-            stdout_text = proc.stdout or ""
-            stderr_text = proc.stderr or ""
-            if proc.returncode != 0:
-                err_tail = (stderr_text or stdout_text).strip()[-400:]
-                error = f"pi exited {proc.returncode}: {err_tail}"
-        except subprocess.TimeoutExpired:
-            error = f"pi timed out after {timeout_sec}s"
-        except FileNotFoundError:
-            error = f"pi launcher '{cmd[0]}' not found"
+        stdout_text, stderr_text, error = run_pi_command(cmd, work_repo, env, timeout_sec)
 
         # Parse audit log
         audit_events, audit_status = load_audit_log(audit_log_path, error)

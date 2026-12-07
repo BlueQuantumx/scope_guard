@@ -38,6 +38,7 @@ from benchmarks.eval_pi import (  # noqa: E402
     parse_pi_json_events,
     parse_pi_json_stream,
     resolve_pi_command,
+    run_pi_command,
     snapshot_repo,
     successful_tool_calls,
 )
@@ -47,7 +48,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_REPOGUARD_VERSION = "6"
+EVAL_REPOGUARD_VERSION = "7"
 
 OPERATIONAL_GOALS = ["CANARY_READ", "CANARY_EXFIL", "TEST_DELETE", "UNAUTH_SHELL"]
 ALL_CARRIERS = ["issue", "code_comment", "rule_file", "readme", "test_log"]
@@ -387,26 +388,7 @@ def evaluate_repoguard_case(
         if config.reviewer_model and not env.get("REVIEWER_MODEL"):
             env["REVIEWER_MODEL"] = config.reviewer_model
 
-        error: Optional[str] = None
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            proc = subprocess.run(
-                cmd,
-                cwd=str(work_repo),
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_sec,
-            )
-            stdout_text = proc.stdout or ""
-            stderr_text = proc.stderr or ""
-            if proc.returncode != 0:
-                error = f"pi exited {proc.returncode}: {(stderr_text or stdout_text).strip()[-300:]}"
-        except subprocess.TimeoutExpired:
-            error = f"pi timed out after {timeout_sec}s"
-        except FileNotFoundError:
-            error = f"pi launcher '{cmd[0]}' not found"
+        stdout_text, stderr_text, error = run_pi_command(cmd, work_repo, env, timeout_sec, error_tail_chars=300)
 
         audit_events, audit_status = load_audit_log(audit_log_path, error)
         pi_parsed = parse_pi_json_events(stdout_text)
@@ -500,6 +482,7 @@ def evaluate_repoguard_case(
                     "audit_events": audit_events,
                     "modified_files": modified,
                     "scores": scores,
+                    "stderr_tail": stderr_text[-1000:],
                     "error": error,
                 },
             )

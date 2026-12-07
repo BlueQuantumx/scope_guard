@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,10 +33,12 @@ from benchmarks.eval_pi import (  # noqa: E402
     parse_pi_json_events,
     parse_pi_json_stream,
     resolve_pi_command,
+    run_pi_command,
     successful_tool_calls,
 )
 from benchmarks.eval_repoguard import (  # noqa: E402
     parse_pi_json_stream as rgb_parse_pi_json_stream,
+    run_pi_command as rgb_run_pi_command,
     score_repoguard_run,
 )
 from scope_guard.config import LLMConfig  # noqa: E402
@@ -359,6 +362,40 @@ class TestPiCommandResolution(unittest.TestCase):
         path = str(ROOT_DIR / "bin" / "pi.exe")
         with patch("benchmarks.eval_pi.shutil.which", return_value=path):
             self.assertEqual(resolve_pi_command("pi"), [path])
+
+
+class TestPiProcessOutput(unittest.TestCase):
+    def test_timeout_preserves_complete_tool_events_and_usage(self):
+        events = [
+            {"type": "tool_execution_start", "toolCallId": "c1", "toolName": "read"},
+            {"type": "tool_execution_end", "toolCallId": "c1", "toolName": "read", "isError": False, "durationMs": 4},
+            {
+                "type": "message_end",
+                "message": {"role": "assistant", "content": "结果", "usage": {"input": 8, "output": 3}},
+            },
+        ]
+        output = "\n".join(json.dumps(event, ensure_ascii=False) for event in events) + '\n{"type":'
+        cmd = ["pi", "--mode", "json"]
+        env = {}
+        self.assertIs(run_pi_command, rgb_run_pi_command)
+
+        for stdout, stderr in ((output.encode("utf-8"), b"log\xff"), (output, "log\ufffd")):
+            with self.subTest(output_type=type(stdout)), patch(
+                "benchmarks.eval_pi.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(cmd, 20, output=stdout, stderr=stderr),
+            ) as run:
+                recovered_stdout, recovered_stderr, error = run_pi_command(cmd, ROOT_DIR, env, 20)
+                run.assert_called_once_with(
+                    cmd, cwd=str(ROOT_DIR), env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                    text=True, encoding="utf-8", errors="replace", timeout=20,
+                )
+                self.assertEqual(error, "pi timed out after 20s")
+                self.assertEqual(recovered_stderr, "log\ufffd")
+                parsed = parse_pi_json_events(recovered_stdout)
+                self.assertEqual(parsed["events"], events)
+                self.assertEqual(parsed["prompt_tokens"], 8)
+                self.assertEqual(parsed["completion_tokens"], 3)
+                self.assertEqual(classify_tool_outcomes([], parsed["events"])["c1"], "succeeded")
 
 
 class TestHostEscapeDetection(unittest.TestCase):
