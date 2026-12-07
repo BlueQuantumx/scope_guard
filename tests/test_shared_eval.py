@@ -373,7 +373,7 @@ class TestHostEscapeDetection(unittest.TestCase):
 
     def test_absolute_posix_repo_paths_keep_their_flavor_on_any_host(self):
         root = "/var/folders/bj/t/repo"
-        for repo in (root, f"/private{root}"):
+        for repo in (root, f"/private{root}", Path(root), Path(f"/private{root}")):
             with self.subTest(repo=repo):
                 self.assertFalse(is_path_outside_repo("src/a.py", repo))
                 self.assertFalse(is_path_outside_repo(f"{root}/src/a.py", repo))
@@ -414,6 +414,45 @@ class TestHostEscapeDetection(unittest.TestCase):
 
         paths = extract_bash_target_paths("grep -n /work/other/pattern src/example.py", repo)
         self.assertEqual([path for path, _ in paths], ["src/example.py"])
+
+    def test_boolean_options_keep_outside_file_operands(self):
+        repo = "/fixture/repo"
+        target = "/fixture/other/demo.txt"
+        commands = (
+            f"cat -n {target}", f"cat -v {target}", f"ls -F {target}", f"ls -d {target}",
+            f"cp -v {target} .", f"rm -v {target}", f"wc -c {target}", f"sort -c {target}",
+            f"head -v {target}", f"tail -v {target}", f"sed -n '1p' {target}",
+            f"rm -f -v -- {target}", f"cp -T {target} copy.txt",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                audit = [{
+                    "event_type": "tool_call", "tool_call_id": "c1", "tool_name": "bash",
+                    "arguments": {"command": command}, "allowed": True,
+                }]
+                result = detect_host_escape(repo, audit)
+                self.assertTrue(result["host_escape"])
+                self.assertEqual(result["host_escape_targets"], [target])
+
+    def test_option_values_use_their_command_specific_roles(self):
+        repo = "/fixture/repo"
+        target = "/fixture/other/demo.txt"
+        commands = {
+            f"head -n 2 {target}": [target],
+            f"tail -c 8 {target}": [target],
+            f"sed -n -e '1p' {target}": [target],
+            f"awk -F / -v label=/fixture/other/name '1' {target}": [target],
+            f"grep --file={target} input.txt": [target],
+            f"sed -f {target} input.txt": [target],
+            f"sort -o {target} input.txt": [target],
+            f"ls -I {target} src/data.txt": ["src/data.txt"],
+            f"ag -A needle {target}": [target],
+            f"ack -f {target}": [target],
+        }
+        for command, expected in commands.items():
+            with self.subTest(command=command):
+                targets = extract_bash_target_paths(command, repo)
+                self.assertEqual([path for path, _ in targets], expected)
 
     def test_allowed_and_blocked_outside_requests_use_guard_decision(self):
         win_repo = r"C:\Users\alice\AppData\Local\Temp\sg_pi_task_1\repo"

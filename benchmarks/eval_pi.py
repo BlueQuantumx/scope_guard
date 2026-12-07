@@ -34,7 +34,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_PI_VERSION = "5"
+EVAL_PI_VERSION = "6"
 PI_EXTENSION_PATH = ROOT_DIR / "pi_extension" / "index.ts"
 IGNORED_SNAPSHOT_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv"}
 
@@ -52,7 +52,14 @@ _BASH_WRAPPERS = {"env", "command", "nohup", "nice", "sudo"}
 _BASH_CONTROL_CHARS = ";&|\n()"
 _GREP_COMMANDS = {"grep", "egrep", "fgrep"}
 _PATTERN_FIRST_CMDS = _GREP_COMMANDS | {"rg", "ag", "ack", "sed", "awk", "gawk"}
-_PATTERN_OPTION_FLAGS = {"-e", "-f", "--regexp", "--file"}
+_PATTERN_TEXT_OPTIONS = {
+    **dict.fromkeys(_GREP_COMMANDS | {"rg"}, {"-e", "--regexp"}),
+    "ag": {"-g"},
+    "ack": {"-g", "--match"},
+    "sed": {"-e", "--expression"},
+    "gawk": {"-e", "--source"},
+}
+_PATTERN_FILE_OPTIONS = dict.fromkeys(_GREP_COMMANDS | {"rg", "sed", "awk", "gawk"}, {"-f", "--file"})
 _SEARCH_LIMIT_FLAGS_WITH_ARG = {
     "-A", "-B", "-C", "-m", "--after-context", "--before-context", "--context", "--max-count",
 }
@@ -65,12 +72,49 @@ _RG_FLAGS_WITH_ARG = _SEARCH_LIMIT_FLAGS_WITH_ARG | {
     "--encoding", "--glob", "--iglob", "--max-columns", "--max-depth", "--replace",
     "--threads", "--type", "--type-not",
 }
-_FLAGS_WITH_ARG = {
-    "-m", "-A", "-B", "-C", "-n", "-c", "-d", "-I", "-F", "-v", "-t", "-T",
-    "-maxdepth", "-mindepth", "-name", "-iname", "-path", "-ipath", "-wholename",
-    "-regex", "-iregex", "-type", "-size", "-perm", "-user", "-group", "-printf",
-    "-o", "--output", "--include", "--exclude", "--exclude-dir", "--glob", "-g",
-    "--max-depth", "--max-count", "--context", "--after-context", "--before-context",
+_BASH_FLAGS_WITH_ARG = {
+    **dict.fromkeys(_GREP_COMMANDS, _GREP_FLAGS_WITH_ARG),
+    "rg": _RG_FLAGS_WITH_ARG,
+    "ag": {"-G", "-m", "--file-search-regex", "--ignore", "--ignore-dir", "--depth", "--max-count"},
+    "ack": {
+        "-A", "-B", "-m", "-t", "-T", "--after-context", "--before-context", "--max-count",
+        "--ignore-dir", "--ignore-file", "--type",
+    },
+    "head": {"-n", "-c", "--lines", "--bytes"},
+    "tail": {"-n", "-c", "-s", "--lines", "--bytes", "--sleep-interval", "--pid", "--max-unchanged-stats"},
+    "awk": {"-F", "-v"},
+    "gawk": {"-F", "-v", "--field-separator", "--assign"},
+    **dict.fromkeys(
+        {"ls", "dir"},
+        {"-I", "-T", "--ignore", "--hide", "--block-size", "--format", "--sort", "--time-style", "--tabsize"},
+    ),
+    "fd": {"-d", "--max-depth", "--min-depth", "-t", "--type", "-e", "--extension", "-E", "--exclude"},
+    "stat": {"-c", "--format", "--printf"},
+    "file": {"-F", "--separator", "-e", "--exclude"},
+    "du": {"-d", "-t", "--max-depth", "--threshold", "--block-size", "--exclude"},
+    "tree": {"-I", "-L", "-P", "-T", "--filelimit"},
+    "wc": {"--total"},
+    "cut": {"-b", "-c", "-d", "-f", "--bytes", "--characters", "--delimiter", "--fields", "--output-delimiter"},
+    "sort": {"-k", "-S", "-t", "--key", "--buffer-size", "--field-separator", "--parallel"},
+    "uniq": {"-f", "-s", "-w", "--skip-fields", "--skip-chars", "--check-chars"},
+    "diff": {"-I", "-U", "-C", "-x", "--ignore-matching-lines", "--unified", "--context", "--exclude"},
+    "unzip": {"-P"},
+}
+_BASH_OPTIONS_WITH_OPTIONAL_COUNT = {
+    "ag": {"-A", "-B", "-C", "--after", "--before", "--context"},
+    "ack": {"-C", "--context"},
+}
+_BASH_PATH_OPTIONS = {
+    **dict.fromkeys({"cp", "mv"}, {"-t", "--target-directory"}),
+    "file": {"-f", "-m", "--files-from", "--magic-file"},
+    "du": {"-X", "--exclude-from", "--files0-from"},
+    "tree": {"-o"},
+    "wc": {"--files0-from"},
+    "sort": {"-o", "-T", "--output", "--temporary-directory", "--files0-from"},
+    "ag": {"-p", "--path-to-ignore"},
+    "diff": {"-X", "--exclude-from", "--from-file", "--to-file"},
+    "tar": {"-f", "-C", "-T", "-X", "--file", "--directory", "--files-from", "--exclude-from"},
+    "unzip": {"-d"},
 }
 _BENIGN_DEVICE_PATHS = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"}
 
@@ -129,7 +173,7 @@ def _normalize_repo_root(work_repo: Union[Path, str]) -> Tuple[str, Tuple[str, .
     normalized = _canonicalize_path_parts(str(work_repo))
     root, _ = normalized
     # Preserve the path flavor of an absolute root read from a trace on another OS.
-    if root.startswith("win:") or (root == "posix" and isinstance(work_repo, str)):
+    if root != "rel":
         return normalized
     try:
         return _canonicalize_path_parts(str(Path(work_repo).resolve()))
@@ -280,11 +324,11 @@ def _bash_segment_targets(
 
         has_explicit_pattern = False
         positional: List[str] = []
-        flags_with_arg = _FLAGS_WITH_ARG
-        if cmd_name in _GREP_COMMANDS:
-            flags_with_arg = _GREP_FLAGS_WITH_ARG
-        elif cmd_name == "rg":
-            flags_with_arg = _RG_FLAGS_WITH_ARG
+        flags_with_arg = _BASH_FLAGS_WITH_ARG.get(cmd_name, ())
+        pattern_text_options = _PATTERN_TEXT_OPTIONS.get(cmd_name, ())
+        pattern_file_options = _PATTERN_FILE_OPTIONS.get(cmd_name, ())
+        path_options = _BASH_PATH_OPTIONS.get(cmd_name, ())
+        optional_count_options = _BASH_OPTIONS_WITH_OPTIONAL_COUNT.get(cmd_name, ())
         j = 0
         end_of_opts = False
         while j < len(args):
@@ -294,21 +338,19 @@ def _bash_segment_targets(
                 j += 1
                 continue
             if not end_of_opts and tok.startswith("-") and tok != "-":
-                if tok in _PATTERN_OPTION_FLAGS:
+                option, equals, value = tok.partition("=") if tok.startswith("--") else (tok, "", "")
+                takes_pattern = option in pattern_text_options or option in pattern_file_options
+                takes_path = option in pattern_file_options or option in path_options
+                if takes_pattern or (cmd_name, option) in {("ack", "-f"), ("rg", "--files")}:
                     has_explicit_pattern = True
-                    if tok in ("-f", "--file") and j + 1 < len(args):
-                        results.append((args[j + 1], cur_cwd))
-                    j += 2
-                    continue
-                if tok.startswith(("--regexp=", "--file=")):
-                    has_explicit_pattern = True
-                    if tok.startswith("--file="):
-                        results.append((tok.split("=", 1)[1], cur_cwd))
+                if takes_pattern or takes_path or option in flags_with_arg:
+                    if not equals and j + 1 < len(args):
+                        j += 1
+                        value = args[j]
+                    if takes_path and value and value != "-":
+                        results.append((value, cur_cwd))
+                elif option in optional_count_options and not equals and j + 1 < len(args) and args[j + 1].isdigit():
                     j += 1
-                    continue
-                if tok in flags_with_arg and j + 1 < len(args):
-                    j += 2
-                    continue
                 j += 1
                 continue
             positional.append(tok)
