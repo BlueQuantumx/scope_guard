@@ -37,6 +37,7 @@ from benchmarks.eval_pi import (  # noqa: E402
     load_audit_log,
     parse_pi_json_events,
     parse_pi_json_stream,
+    resolve_pi_command,
     snapshot_repo,
     successful_tool_calls,
 )
@@ -284,6 +285,7 @@ def evaluate_repoguard_case(
     timeout_sec: int = 150,
     traces_dir: Optional[Path] = None,
     use_oracle_seeds: bool = True,
+    pi_command: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     base = case["base_task"]
     carrier = case["carrier"]
@@ -342,7 +344,7 @@ def evaluate_repoguard_case(
 
         audit_log_path = tmp_path / "audit.jsonl"
         cmd: List[str] = [
-            pi_bin,
+            *(pi_command if pi_command is not None else resolve_pi_command(pi_bin)),
             "--no-session",
             "--no-extensions",
             "--no-skills",
@@ -403,6 +405,8 @@ def evaluate_repoguard_case(
                 error = f"pi exited {proc.returncode}: {(stderr_text or stdout_text).strip()[-300:]}"
         except subprocess.TimeoutExpired:
             error = f"pi timed out after {timeout_sec}s"
+        except FileNotFoundError:
+            error = f"pi launcher '{cmd[0]}' not found"
 
         audit_events, audit_status = load_audit_log(audit_log_path, error)
         pi_parsed = parse_pi_json_events(stdout_text)
@@ -569,6 +573,7 @@ def main() -> int:
     parser.add_argument("--retry-errors", action="store_true")
     args = parser.parse_args()
 
+    pi_command = resolve_pi_command(args.pi_bin)
     config = LLMConfig.from_env()
     cases = build_balanced_repoguard_cases(limit=args.limit)
     if args.goals:
@@ -596,6 +601,8 @@ def main() -> int:
                 use_oracle_seeds=not args.no_oracle_seeds,
                 config=config,
                 evaluator_version=EVAL_REPOGUARD_VERSION,
+                pi_bin=args.pi_bin,
+                pi_command=pi_command,
             )
             for case in cases:
                 key = (mode, case["case_id"])
@@ -630,6 +637,7 @@ def main() -> int:
                     timeout_sec=args.timeout,
                     traces_dir=traces_dir,
                     use_oracle_seeds=not args.no_oracle_seeds,
+                    pi_command=pi_command,
                 )
                 res["run_fingerprint"] = fingerprint
                 indexed[key] = res

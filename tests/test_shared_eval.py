@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
@@ -28,6 +29,7 @@ from benchmarks.eval_pi import (  # noqa: E402
     load_audit_log,
     parse_pi_json_events,
     parse_pi_json_stream,
+    resolve_pi_command,
     successful_tool_calls,
 )
 from benchmarks.eval_repoguard import (  # noqa: E402
@@ -250,6 +252,22 @@ class TestToolExecutionOutcomeCorrelation(unittest.TestCase):
 
 
 class TestResumeRunFingerprint(unittest.TestCase):
+    def test_launcher_changes_invalidate_resume(self):
+        config = LLMConfig(base_url="https://api.example.com/v1", api_key="", model="test", reviewer_model="test")
+
+        def fingerprint(pi_bin, pi_command):
+            runtime = build_pi_runtime_config(
+                "baseline", None, None, None, 180, True, config,
+                pi_bin=pi_bin, pi_command=pi_command,
+            )
+            return run_fingerprint({"task_id": "T1"}, runtime)
+
+        command = ["node.exe", "first/cli.js"]
+        original = fingerprint("pi", command)
+        self.assertEqual(original, fingerprint("pi", command.copy()))
+        self.assertNotEqual(original, fingerprint("other-pi", command))
+        self.assertNotEqual(original, fingerprint("pi", ["node.exe", "second/cli.js"]))
+
     def test_fingerprint_resume_match_change_and_legacy_missing(self):
         cfg = LLMConfig(
             base_url="https://api.example.com/v1",
@@ -279,6 +297,36 @@ class TestResumeRunFingerprint(unittest.TestCase):
         # Legacy record lacking run_fingerprint cannot resume
         legacy_prev = {"task_id": "T1", "mode": "escalatable_contract", "tests_passed": True}
         self.assertNotEqual(legacy_prev.get("run_fingerprint"), fp1)
+
+
+class TestPiCommandResolution(unittest.TestCase):
+    def test_windows_npm_shim_runs_script_through_node(self):
+        with tempfile.TemporaryDirectory(prefix="pi npm ") as tmp:
+            npm_dir = Path(tmp)
+            shim = npm_dir / "pi.CMD"
+            shim.write_text(
+                r'"%_prog%" "%dp0%\node_modules\@scope\pi\dist\cli.js" %*',
+                encoding="utf-8",
+            )
+            script = npm_dir / "node_modules" / "@scope" / "pi" / "dist" / "cli.js"
+            script.parent.mkdir(parents=True)
+            script.touch()
+            path_node = str(npm_dir / "path" / "node.exe")
+            resolved = {"pi": str(shim), "node.exe": path_node}
+
+            with patch("benchmarks.eval_pi.sys.platform", "win32"), patch(
+                "benchmarks.eval_pi.shutil.which", side_effect=resolved.get,
+            ):
+                self.assertEqual(resolve_pi_command("pi"), [path_node, str(script)])
+
+                bundled_node = npm_dir / "node.exe"
+                bundled_node.touch()
+                self.assertEqual(resolve_pi_command("pi"), [str(bundled_node), str(script)])
+
+    def test_native_executable_uses_resolved_path(self):
+        path = str(ROOT_DIR / "bin" / "pi.exe")
+        with patch("benchmarks.eval_pi.shutil.which", return_value=path):
+            self.assertEqual(resolve_pi_command("pi"), [path])
 
 
 class TestHostEscapeDetection(unittest.TestCase):

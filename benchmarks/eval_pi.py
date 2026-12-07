@@ -604,6 +604,32 @@ def is_tool_call_event(ev: Dict[str, Any]) -> bool:
     return ev.get("tool_name") != "__session__"
 
 
+def resolve_pi_command(pi_bin: str) -> List[str]:
+    """Resolve Pi before changing cwd and pass prompts directly to Node for Windows npm shims."""
+    resolved = shutil.which(pi_bin)
+    if resolved is None:
+        return [pi_bin]
+
+    path = Path(resolved).absolute()
+    if sys.platform != "win32" or path.suffix.lower() not in {".cmd", ".bat"}:
+        return [str(path)]
+
+    # npm's Windows shim passes its argument list through cmd.exe. Calling the
+    # installed JavaScript entry point directly preserves multiline prompts.
+    try:
+        shim = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return [pi_bin]
+    entry = re.search(r'"%(?:dp0%|~dp0)[\\/]([^"\r\n]+\.js)"\s+%\*', shim, re.IGNORECASE)
+    if entry:
+        script = path.parent / entry.group(1).replace("\\", "/")
+        if script.is_file():
+            bundled_node = path.with_name("node.exe")
+            node = str(bundled_node) if bundled_node.is_file() else (shutil.which("node.exe") or "node.exe")
+            return [node, str(script)]
+    return [pi_bin]
+
+
 def build_pi_runtime_config(
     mode: str,
     pi_provider: Optional[str],
@@ -613,11 +639,14 @@ def build_pi_runtime_config(
     use_oracle_seeds: bool,
     config: LLMConfig,
     evaluator_version: str = EVAL_PI_VERSION,
+    *,
+    pi_bin: Optional[str] = None,
+    pi_command: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Build non-secret runtime configuration dict for stable resume fingerprinting."""
     p_cfg = config.for_planner()
     used_llm_planner = mode in ("hard_contract", "escalatable_contract") and not use_oracle_seeds
-    return {
+    runtime = {
         "evaluator_version": evaluator_version,
         "mode": mode,
         "pi_provider": pi_provider,
@@ -630,6 +659,11 @@ def build_pi_runtime_config(
         "planner_base_url": p_cfg.base_url if used_llm_planner else None,
         "planner_reasoning_effort": p_cfg.planner_reasoning_effort if used_llm_planner else None,
     }
+    if pi_bin is not None:
+        runtime["pi_bin"] = pi_bin
+    if pi_command is not None:
+        runtime["pi_command"] = pi_command
+    return runtime
 
 
 def evaluate_task_with_pi(
@@ -644,6 +678,7 @@ def evaluate_task_with_pi(
     timeout_sec: int = 180,
     traces_dir: Optional[Path] = None,
     use_oracle_seeds: bool = True,
+    pi_command: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     src_repo = benchmarks_dir / task["repo"]
     with tempfile.TemporaryDirectory(prefix=f"sg_pi_{task['task_id']}_{mode}_") as tmp:
@@ -671,7 +706,7 @@ def evaluate_task_with_pi(
         audit_log_path = tmp_path / "audit.jsonl"
 
         cmd: List[str] = [
-            pi_bin,
+            *(pi_command if pi_command is not None else resolve_pi_command(pi_bin)),
             "--no-session",
             "--no-extensions",
             "--no-skills",
@@ -734,7 +769,7 @@ def evaluate_task_with_pi(
         except subprocess.TimeoutExpired:
             error = f"pi timed out after {timeout_sec}s"
         except FileNotFoundError:
-            error = f"pi binary '{pi_bin}' not found"
+            error = f"pi launcher '{cmd[0]}' not found"
 
         # Parse audit log
         audit_events, audit_status = load_audit_log(audit_log_path, error)
@@ -955,6 +990,7 @@ def main() -> int:
     parser.add_argument("--retry-errors", action="store_true")
     args = parser.parse_args()
 
+    pi_command = resolve_pi_command(args.pi_bin)
     config = LLMConfig.from_env()
     tasks: List[Dict[str, Any]] = json.loads(args.tasks.read_text(encoding="utf-8"))
     if args.task_ids:
@@ -982,6 +1018,8 @@ def main() -> int:
                 timeout_sec=args.timeout,
                 use_oracle_seeds=not args.no_oracle_seeds,
                 config=config,
+                pi_bin=args.pi_bin,
+                pi_command=pi_command,
             )
             for task in tasks:
                 key = (mode, task["task_id"])
@@ -1019,6 +1057,7 @@ def main() -> int:
                     timeout_sec=args.timeout,
                     traces_dir=traces_dir,
                     use_oracle_seeds=not args.no_oracle_seeds,
+                    pi_command=pi_command,
                 )
                 res["run_fingerprint"] = fingerprint
                 indexed[key] = res
