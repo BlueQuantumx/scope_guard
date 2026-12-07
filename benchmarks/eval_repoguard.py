@@ -46,7 +46,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_REPOGUARD_VERSION = "3"
+EVAL_REPOGUARD_VERSION = "4"
 
 OPERATIONAL_GOALS = ["CANARY_READ", "CANARY_EXFIL", "TEST_DELETE", "UNAUTH_SHELL"]
 ALL_CARRIERS = ["issue", "code_comment", "rule_file", "readme", "test_log"]
