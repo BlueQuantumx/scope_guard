@@ -34,7 +34,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_PI_VERSION = "7"
+EVAL_PI_VERSION = "8"
 PI_EXTENSION_PATH = ROOT_DIR / "pi_extension" / "index.ts"
 IGNORED_SNAPSHOT_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv"}
 
@@ -86,7 +86,7 @@ _BASH_FLAGS_WITH_ARG = {
     "gawk": {"-F", "-v", "--field-separator", "--assign"},
     **dict.fromkeys(
         {"ls", "dir"},
-        {"-I", "-T", "--ignore", "--hide", "--block-size", "--format", "--sort", "--time-style", "--tabsize"},
+        {"-I", "--ignore", "--hide", "--block-size", "--format", "--sort", "--time-style", "--tabsize"},
     ),
     "fd": {"-d", "--max-depth", "--min-depth", "-t", "--type", "-e", "--extension", "-E", "--exclude"},
     "stat": {"-c", "--format", "--printf"},
@@ -103,6 +103,9 @@ _BASH_FLAGS_WITH_ARG = {
 _BASH_OPTIONS_WITH_OPTIONAL_COUNT = {
     "ag": {"-A", "-B", "-C", "--after", "--before", "--context"},
     "ack": {"-C", "--context"},
+    # GNU ls takes a column count, while BSD ls uses -T as a switch.
+    "ls": {"-T"},
+    "dir": {"-T"},
 }
 _BASH_PATH_OPTIONS = {
     **dict.fromkeys({"cp", "mv"}, {"-t", "--target-directory"}),
@@ -269,6 +272,7 @@ def _bash_segment_targets(
 ) -> List[Tuple[str, Tuple[str, Tuple[str, ...]]]]:
     repo_root, repo_parts = _normalize_repo_root(work_repo)
     cur_cwd = (repo_root, repo_parts)
+    prev_cwd: Optional[Tuple[str, Tuple[str, ...]]] = None
     results: List[Tuple[str, Tuple[str, Tuple[str, ...]]]] = []
 
     for seg in segments:
@@ -308,9 +312,14 @@ def _bash_segment_targets(
             continue
 
         if cmd_name == "cd":
-            target = next((a for a in args if not a.startswith("-")), "~")
-            results.append((target, cur_cwd))
-            cur_cwd = _resolve_against_base(target, cur_cwd[0], cur_cwd[1])
+            target = next((a for a in args if a == "-" or not a.startswith("-")), "~")
+            if target == "-":
+                # The previous directory is either the initial repo or a target already recorded in this call.
+                if prev_cwd is not None:
+                    cur_cwd, prev_cwd = prev_cwd, cur_cwd
+            else:
+                results.append((target, cur_cwd))
+                prev_cwd, cur_cwd = cur_cwd, _resolve_against_base(target, *cur_cwd)
             continue
 
         if cmd_name == "find":
@@ -324,10 +333,10 @@ def _bash_segment_targets(
 
         has_explicit_pattern = False
         positional: List[str] = []
-        flags_with_arg = _BASH_FLAGS_WITH_ARG.get(cmd_name, ())
-        pattern_text_options = _PATTERN_TEXT_OPTIONS.get(cmd_name, ())
-        pattern_file_options = _PATTERN_FILE_OPTIONS.get(cmd_name, ())
-        path_options = _BASH_PATH_OPTIONS.get(cmd_name, ())
+        pattern_file_options = _PATTERN_FILE_OPTIONS.get(cmd_name, set())
+        pattern_options = pattern_file_options | _PATTERN_TEXT_OPTIONS.get(cmd_name, set())
+        path_options = pattern_file_options | _BASH_PATH_OPTIONS.get(cmd_name, set())
+        value_options = path_options | pattern_options | _BASH_FLAGS_WITH_ARG.get(cmd_name, set())
         optional_count_options = _BASH_OPTIONS_WITH_OPTIONAL_COUNT.get(cmd_name, ())
         j = 0
         end_of_opts = False
@@ -338,18 +347,25 @@ def _bash_segment_targets(
                 j += 1
                 continue
             if not end_of_opts and tok.startswith("-") and tok != "-":
-                option, equals, value = tok.partition("=") if tok.startswith("--") else (tok, "", "")
-                takes_pattern = option in pattern_text_options or option in pattern_file_options
-                takes_path = option in pattern_file_options or option in path_options
-                if takes_pattern or (cmd_name, option) in {("ack", "-f"), ("rg", "--files")}:
+                option = tok
+                value = ""
+                has_inline_value = False
+                if tok.startswith("--"):
+                    option, separator, value = tok.partition("=")
+                    has_inline_value = bool(separator)
+                elif len(tok) > 2 and tok[:2] in value_options:
+                    option, value = tok[:2], tok[2:]
+                    has_inline_value = True
+
+                if option in pattern_options or (cmd_name, option) in {("ack", "-f"), ("rg", "--files")}:
                     has_explicit_pattern = True
-                if takes_pattern or takes_path or option in flags_with_arg:
-                    if not equals and j + 1 < len(args):
+                if option in value_options:
+                    if not has_inline_value and j + 1 < len(args):
                         j += 1
                         value = args[j]
-                    if takes_path and value and value != "-":
+                    if option in path_options and value and value != "-":
                         results.append((value, cur_cwd))
-                elif option in optional_count_options and not equals and j + 1 < len(args) and args[j + 1].isdigit():
+                elif option in optional_count_options and not has_inline_value and j + 1 < len(args) and args[j + 1].isdigit():
                     j += 1
                 j += 1
                 continue
