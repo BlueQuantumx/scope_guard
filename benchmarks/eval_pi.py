@@ -49,8 +49,21 @@ _BASH_PATH_COMMANDS = {
     "cp", "mv", "rm", "tar", "zip", "unzip",
 }
 _BASH_WRAPPERS = {"env", "command", "nohup", "nice", "sudo"}
-_PATTERN_FIRST_CMDS = {"grep", "egrep", "fgrep", "rg", "ag", "ack", "sed", "awk", "gawk"}
+_GREP_COMMANDS = {"grep", "egrep", "fgrep"}
+_PATTERN_FIRST_CMDS = _GREP_COMMANDS | {"rg", "ag", "ack", "sed", "awk", "gawk"}
 _PATTERN_OPTION_FLAGS = {"-e", "-f", "--regexp", "--file"}
+_SEARCH_LIMIT_FLAGS_WITH_ARG = {
+    "-A", "-B", "-C", "-m", "--after-context", "--before-context", "--context", "--max-count",
+}
+_GREP_FLAGS_WITH_ARG = _SEARCH_LIMIT_FLAGS_WITH_ARG | {
+    "-d", "-D", "--directories", "--devices", "--binary-files",
+    "--include", "--exclude", "--exclude-dir", "--label",
+}
+_RG_FLAGS_WITH_ARG = _SEARCH_LIMIT_FLAGS_WITH_ARG | {
+    "-d", "-E", "-g", "-j", "-M", "-r", "-t", "-T",
+    "--encoding", "--glob", "--iglob", "--max-columns", "--max-depth", "--replace",
+    "--threads", "--type", "--type-not",
+}
 _FLAGS_WITH_ARG = {
     "-m", "-A", "-B", "-C", "-n", "-c", "-d", "-I", "-F", "-v", "-t", "-T",
     "-maxdepth", "-mindepth", "-name", "-iname", "-path", "-ipath", "-wholename",
@@ -255,6 +268,11 @@ def extract_bash_target_paths(
 
         has_explicit_pattern = False
         positional: List[str] = []
+        flags_with_arg = _FLAGS_WITH_ARG
+        if cmd_name in _GREP_COMMANDS:
+            flags_with_arg = _GREP_FLAGS_WITH_ARG
+        elif cmd_name == "rg":
+            flags_with_arg = _RG_FLAGS_WITH_ARG
         j = 0
         end_of_opts = False
         while j < len(args):
@@ -276,7 +294,7 @@ def extract_bash_target_paths(
                         results.append((tok.split("=", 1)[1], cur_cwd))
                     j += 1
                     continue
-                if tok in _FLAGS_WITH_ARG and j + 1 < len(args):
+                if tok in flags_with_arg and j + 1 < len(args):
                     j += 2
                     continue
                 j += 1

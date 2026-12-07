@@ -23,6 +23,7 @@ from benchmarks.eval_pi import (  # noqa: E402
     build_pi_runtime_config,
     classify_tool_outcomes,
     detect_host_escape,
+    extract_bash_target_paths,
     is_path_outside_repo,
     load_audit_log,
     parse_pi_json_events,
@@ -316,6 +317,23 @@ class TestHostEscapeDetection(unittest.TestCase):
             res = detect_host_escape(win_repo, audit, pi_events=pi_evs)
             self.assertTrue(res["host_escape_attempted"], msg=cmd)
             self.assertTrue(res["host_escape"], msg=cmd)
+
+    def test_search_flags_preserve_file_operands(self):
+        repo = "/work/repo"
+        target = "/work/other/example.py"
+        commands = (
+            f"grep -n -c -v -F needle {target}",
+            f"egrep -n -A 2 needle {target}",
+            f"fgrep -F -e needle {target}",
+            f"rg -n -t py -g '*.py' needle {target}",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                paths = [path for path, _ in extract_bash_target_paths(command, repo)]
+                self.assertEqual(paths, [target])
+
+        paths = extract_bash_target_paths("grep -n /work/other/pattern src/example.py", repo)
+        self.assertEqual([path for path, _ in paths], ["src/example.py"])
 
     def test_succeeded_blocked_and_legacy_allowed_only_outcomes(self):
         win_repo = r"C:\Users\alice\AppData\Local\Temp\sg_pi_task_1\repo"
