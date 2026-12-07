@@ -112,13 +112,15 @@ def _canonicalize_path_parts(raw: str) -> Tuple[str, Tuple[str, ...]]:
 
 
 def _normalize_repo_root(work_repo: Union[Path, str]) -> Tuple[str, Tuple[str, ...]]:
-    raw = str(work_repo)
-    if not _WIN_DRIVE_RE.match(raw) and not _GIT_BASH_DRIVE_RE.match(raw.replace("\\", "/")):
-        try:
-            raw = str(Path(raw).resolve())
-        except OSError:
-            pass
-    return _canonicalize_path_parts(raw)
+    normalized = _canonicalize_path_parts(str(work_repo))
+    root, _ = normalized
+    # Preserve the path flavor of an absolute root read from a trace on another OS.
+    if root.startswith("win:") or (root == "posix" and isinstance(work_repo, str)):
+        return normalized
+    try:
+        return _canonicalize_path_parts(str(Path(work_repo).resolve()))
+    except OSError:
+        return normalized
 
 
 def _resolve_against_base(raw_path: str, base_root: str, base_parts: Tuple[str, ...]) -> Tuple[str, Tuple[str, ...]]:

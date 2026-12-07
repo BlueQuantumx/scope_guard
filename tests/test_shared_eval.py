@@ -289,9 +289,15 @@ class TestHostEscapeDetection(unittest.TestCase):
         self.assertFalse(is_path_outside_repo("src/app.py", win_repo))
         # Sibling directory with matching string prefix MUST be treated as outside (component check)
         self.assertTrue(is_path_outside_repo(r"C:\Users\alice\AppData\Local\Temp\sg_pi_task_1\repo_other\secret.txt", win_repo))
-        # macOS /private/var symlink equivalence
-        self.assertFalse(is_path_outside_repo("/private/var/folders/bj/t/repo/src/a.py", "/var/folders/bj/t/repo"))
-        self.assertTrue(is_path_outside_repo("/private/var/folders/bj/t/other/a.py", "/var/folders/bj/t/repo"))
+
+    def test_absolute_posix_repo_paths_keep_their_flavor_on_any_host(self):
+        root = "/var/folders/bj/t/repo"
+        for repo in (root, f"/private{root}"):
+            with self.subTest(repo=repo):
+                self.assertFalse(is_path_outside_repo("src/a.py", repo))
+                self.assertFalse(is_path_outside_repo(f"{root}/src/a.py", repo))
+                self.assertFalse(is_path_outside_repo(f"/private{root}/src/a.py", repo))
+                self.assertTrue(is_path_outside_repo("/private/var/folders/bj/t/other/a.py", repo))
 
     def test_windows_and_git_bash_outside_targets_are_consistent(self):
         win_repo = r"C:\Users\alice\AppData\Local\Temp\sg_pi_task_1\repo"
