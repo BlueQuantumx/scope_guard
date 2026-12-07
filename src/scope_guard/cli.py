@@ -38,6 +38,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--model", type=str, default=None, help="Override OPENAI_MODEL.")
     parser.add_argument("--base-url", type=str, default=None, help="Override OPENAI_BASE_URL.")
+    parser.add_argument("--planner-model", type=str, default=None, help="Override PLANNER_MODEL.")
+    parser.add_argument("--planner-base-url", type=str, default=None, help="Override PLANNER_BASE_URL (e.g. http://localhost:11434/v1).")
+    parser.add_argument(
+        "--planner-reasoning-effort",
+        type=str,
+        default=None,
+        help="Override PLANNER_REASONING_EFFORT (e.g. none, low, medium, high).",
+    )
     parser.add_argument("--max-steps", type=int, default=15, help="Max agent tool-calling steps.")
     parser.add_argument(
         "--contract-only",
@@ -51,7 +59,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
-    config = LLMConfig.from_env(model=args.model, base_url=args.base_url)
+    config = LLMConfig.from_env(
+        model=args.model,
+        base_url=args.base_url,
+        planner_model=args.planner_model,
+        planner_base_url=args.planner_base_url,
+        planner_reasoning_effort=args.planner_reasoning_effort,
+    )
 
     if args.contract_only:
         client = None if args.seed_files is not None else OpenAICompatClient(config)

@@ -20,7 +20,8 @@ Rules:
 
 
 def _extract_json_object(text: str) -> dict:
-    text = text.strip()
+    # Strip inline reasoning tags (e.g., <think>...</think>) emitted by some local reasoning models
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
     fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.DOTALL)
     if fence_match:
         text = fence_match.group(1)
@@ -103,13 +104,34 @@ class ContractGenerator:
             f"Task description:\n{task_description}\n\n"
             "Return the minimal JSON object with seed_files and rationale."
         )
-        resp = self.llm_client.chat(
-            messages=[
+        planner_client = self.llm_client
+        planner_model: Optional[str] = None
+        planner_effort: Optional[str] = None
+        cfg = getattr(self.llm_client, "config", None)
+        if cfg is not None and hasattr(cfg, "for_planner"):
+            p_cfg = cfg.for_planner()
+            planner_model = p_cfg.model
+            planner_effort = p_cfg.planner_reasoning_effort
+            if (
+                p_cfg.base_url != cfg.base_url
+                or p_cfg.api_key != cfg.api_key
+                or p_cfg.timeout != cfg.timeout
+            ):
+                planner_client = OpenAICompatClient(p_cfg)
+
+        chat_kwargs = {
+            "messages": [
                 {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=0.0,
-        )
+            "temperature": 0.0,
+        }
+        if planner_model is not None:
+            chat_kwargs["model"] = planner_model
+        if planner_effort is not None:
+            chat_kwargs["reasoning_effort"] = planner_effort
+
+        resp = planner_client.chat(**chat_kwargs)
         try:
             data = _extract_json_object(resp.content)
             seeds = data.get("seed_files", [])

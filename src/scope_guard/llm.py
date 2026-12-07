@@ -4,12 +4,22 @@ import http.client
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from .config import LLMConfig
+
+
+def is_local_base_url(base_url: str) -> bool:
+    """Return True when base_url targets a loopback host (e.g., local Ollama/vLLM)."""
+    try:
+        host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in ("localhost", "127.0.0.1", "::1", "0.0.0.0")
 
 
 @dataclass
@@ -44,8 +54,9 @@ class OpenAICompatClient:
         temperature: float = 0.0,
         response_format: Optional[Dict[str, Any]] = None,
         session_id: Optional[str] = None,
+        reasoning_effort: Optional[str] = None,
     ) -> LLMResponse:
-        if not self.config.api_key:
+        if not self.config.api_key and not is_local_base_url(self.config.base_url):
             raise RuntimeError(
                 "OPENAI_API_KEY is not set. Please set it in environment or scope_guard/.env."
             )
@@ -61,14 +72,20 @@ class OpenAICompatClient:
             payload["tool_choice"] = "auto"
         if response_format:
             payload["response_format"] = response_format
+        if reasoning_effort:
+            eff = reasoning_effort.strip().lower()
+            if eff in ("false", "off", "0"):
+                eff = "none"
+            payload["reasoning_effort"] = eff
 
         data = json.dumps(payload).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "Authorization": f"Bearer {self.config.api_key}",
             "User-Agent": "Mozilla/5.0 (compatible; scope-guard/0.1.0)",
         }
+        if self.config.api_key:
+            headers["Authorization"] = f"Bearer {self.config.api_key}"
         if "opencode.ai" in self.config.base_url.lower():
             headers["x-opencode-session"] = session_id or self.session_id
 

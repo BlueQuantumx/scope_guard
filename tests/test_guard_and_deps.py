@@ -11,9 +11,11 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from scope_guard.ast_deps import expand_one_hop_dependencies  # noqa: E402
-from scope_guard.contract import ContractGenerator  # noqa: E402
+from scope_guard.config import LLMConfig  # noqa: E402
+from scope_guard.contract import ContractGenerator, _extract_json_object  # noqa: E402
 from scope_guard.escalation import EscalationManager  # noqa: E402
 from scope_guard.guard import RuntimeGuard, matches_glob  # noqa: E402
+from scope_guard.llm import is_local_base_url  # noqa: E402
 from scope_guard.models import DiffBudget, EscalationRequest, ScopeContract  # noqa: E402
 from scope_guard.tools import ToolExecutor  # noqa: E402
 
@@ -154,6 +156,33 @@ class TestRuntimeGuard(unittest.TestCase):
         self.assertFalse(
             mgr_auto.evaluate(EscalationRequest("tests/test_a.py", "fix test", "relax assert")).approved
         )
+
+    def test_planner_config_isolation_and_think_strip(self):
+        cfg = LLMConfig(
+            base_url="https://api.example.com/v1",
+            api_key="sk-cloud-secret",
+            model="deepseek-v4.1-flash",
+            reviewer_model="deepseek-v4.1-flash",
+            timeout=60,
+            planner_base_url="http://localhost:11434/v1",
+            planner_model="qwen4:35b-a3b",
+            planner_reasoning_effort="low",
+        )
+        p_cfg = cfg.for_planner()
+        self.assertEqual(p_cfg.base_url, "http://localhost:11434/v1")
+        self.assertEqual(p_cfg.model, "qwen4:35b-a3b")
+        self.assertEqual(p_cfg.api_key, "")  # Does not leak cloud key to local endpoint
+        self.assertEqual(p_cfg.planner_reasoning_effort, "low")
+        self.assertGreaterEqual(p_cfg.timeout, 120)
+
+        self.assertTrue(is_local_base_url("http://localhost:11434/v1"))
+        self.assertTrue(is_local_base_url("http://127.0.0.1:11434/v1"))
+        self.assertFalse(is_local_base_url("https://api.openai.com/v1"))
+
+        parsed = _extract_json_object(
+            '<think>Consider {"wrong": true} first.</think>\n```json\n{"seed_files": ["src/shop/pricing.py"], "rationale": "ok"}\n```'
+        )
+        self.assertEqual(parsed["seed_files"], ["src/shop/pricing.py"])
 
 
 if __name__ == "__main__":
