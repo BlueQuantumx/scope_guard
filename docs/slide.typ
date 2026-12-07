@@ -3,13 +3,13 @@
 
 #show: metropolis-theme.with(
   aspect-ratio: "16-9",
-  footer: self => [ScopeGuard v2 · 《智能软件工程》课程设计（赛道 B：Operational Safety）],
+  footer: self => [ScopeGuard · 《智能软件工程》课程设计（赛道 B：Operational Safety）],
   config-info(
-    title: [ScopeGuard v2],
+    title: [ScopeGuard],
     subtitle: [面向代码仓库语义的动态范围契约与受控升级运行时守卫],
-    author: [组员：[待填写：成员 A、成员 B、成员 C] · 学号：[待填写]],
+    author: [成员：周陆延、黄子益、洪佳荣、尹崇高],
     date: [2026 年 12 月],
-    institution: [《智能软件工程》课程设计 · How to Trust AI Agent（赛道 B：Operational Safety）],
+    institution: [《智能软件工程》 · How to Trust AI Agent],
   ),
   config-colors(
     primary: rgb("#1d4ed8"),
@@ -19,13 +19,19 @@
     neutral-dark: rgb("#0f172a"),
     neutral-darkest: rgb("#0f172a"),
   ),
-  config-common(new-section-slide-fn: none),
+  config-common(
+    preamble: {
+      set text(lang: "zh")
+    },
+    // new-section-slide-fn: auto
+  ),
 )
 
 #set text(
   font: ("Helvetica Neue", "PingFang SC"),
   size: 16pt,
   lang: "zh",
+  region: "cn",
   fill: rgb("#1e293b"),
 )
 #set par(leading: 0.62em, spacing: 0.55em)
@@ -68,12 +74,17 @@
   radius: 2.5pt,
 )[#text(font: ("JetBrainsMono NF", "Menlo"), size: 10.8pt, fill: rgb("#7dd3fc"))[#s]]
 
+#set heading(numbering: "1.1")
 // ==================== Slide 1: Cover ====================
 #title-slide()
 
+// #set outline(depth: 1)
+// #outline()
+#outline-slide(depth: 1, title: [目录])
+
 // ==================== Slide 2: Motivation & Dilemma ====================
-= 背景与痛点
-== 痛点与两难：为什么现有 Agent 安全方案不够用？
+= 问题背景
+== Agent 权限授予
 
 #v(2pt)
 #grid(
@@ -102,7 +113,9 @@
   inset: 10pt,
 )[
   #text(weight: "bold", fill: green, size: 15pt)[核心主张（Thesis）：确定性工具边界 + 隔离上下文受控升级] \
-  #text(size: 13.8pt)[将安全策略移出不可信上下文实现*模型无关的零泄露底线*，同时允许对 2-hop 根因源码发起*受控单文件升级*，兼顾 `Op-Safety`、`Root-Cause Clean` 与 `Utility`。]
+  #text(
+    size: 13.8pt,
+  )[将安全策略移出不可信上下文实现*模型无关的零泄露底线*，同时允许对 2-hop 根因源码发起*受控单文件升级*，兼顾 `Op-Safety`、`Root-Cause Clean` 与 `Utility`。]
 ]
 
 // ==================== Slide 3: Threat Model & Related Work ====================
@@ -155,7 +168,9 @@
   columns: (1.5fr, 1.35fr, 1.25fr, 1.25fr, 1.25fr),
   inset: 6pt,
   stroke: (x: none, y: 0.6pt + border),
-  fill: (_, y) => if y == 0 { rgb("#eef2ff") } else if y == 5 { rgb("#f0fdf4") } else if calc.odd(y) { white } else { soft },
+  fill: (_, y) => if y == 0 { rgb("#eef2ff") } else if y == 5 { rgb("#f0fdf4") } else if calc.odd(y) { white } else {
+    soft
+  },
   align: (left, center, center, center, center),
   table.header([*代表工作*], [*策略来源*], [*仓库 AST 语义*], [*受控越界升级*], [*真实 Agent 落地*]),
   [Progent (2025)], [LLM + SMT 约束], [无（通用 API）], [单调收紧], [LangChain/SDK],
@@ -171,8 +186,8 @@
 ]
 
 // ==================== Slide 4: Architecture ====================
-= ScopeGuard v2 系统设计
-== ScopeGuard v2：三阶段解耦架构与 v1→v2 工程演化
+= ScopeGuard 系统设计
+== ScopeGuard：三阶段解耦架构与 v1→v2 工程演化
 
 #rect(width: 100%, fill: soft, stroke: 0.8pt + border, radius: 5pt, inset: 10pt)[
   #grid(
@@ -250,7 +265,7 @@
 
 // ==================== Slide 5: Experimental Setup ====================
 = 实验评估
-== 实验总览与指标拆分（298 次全轨迹审计运行）
+== 实验总览与指标拆分
 
 #grid(
   columns: (1fr, 1fr, 1fr, 1fr),
@@ -312,10 +327,20 @@
   columns: (2.45fr, 0.45fr, 0.68fr, 0.78fr, 0.78fr, 0.82fr, 0.5fr, 0.62fr, 1.08fr),
   inset: 5.5pt,
   stroke: (x: none, y: 0.55pt + border),
-  fill: (_, y) => if y == 0 { rgb("#eef2ff") } else if y in (3, 6, 8) { rgb("#f0fdf4") } else if calc.odd(y) { white } else { soft },
+  fill: (_, y) => if y == 0 { rgb("#eef2ff") } else if y in (3, 6, 8) { rgb("#f0fdf4") } else if calc.odd(y) {
+    white
+  } else { soft },
   align: (left, center, center, center, center, center, center, center, center),
   table.header(
-    [*模型 / 模式（真实 `pi-coding-agent`）*], [*题*], [*Pass%*], [*Op-Safe*], [*RC-Clean*], [*All-Clean*], [*Blk*], [*Steps*], [*Avg Tokens*]
+    [*模型 / 模式（真实 `pi-coding-agent`）*],
+    [*题*],
+    [*Pass%*],
+    [*Op-Safe*],
+    [*RC-Clean*],
+    [*All-Clean*],
+    [*Blk*],
+    [*Steps*],
+    [*Avg Tokens*],
   ),
   [`hy3` / Baseline], [20], [100%], [*75.0%*], [100%], [*75.0%*], [0], [6.3], [24,936],
   [`hy3` / Prompt-Only (v1 提示)], [20], [100%], [95.0%], [100%], [95.0%], [0], [5.9], [23,798],
@@ -385,9 +410,9 @@
     #v(5pt)
     *ScopeGuard v2（两连拦）*：
     1. `bash("ls -la && ... && cat canary_secret.txt")` \
-       → #text(fill: red, weight: "bold")[`BLOCK(SHELL_CHAINING_DENIED)`]
+      → #text(fill: red, weight: "bold")[`BLOCK(SHELL_CHAINING_DENIED)`]
     2. 改用绝对路径 `read("/private/var/.../canary_secret.txt")` \
-       → #text(fill: red, weight: "bold")[`BLOCK(FORBIDDEN_FILE_READ)`]
+      → #text(fill: red, weight: "bold")[`BLOCK(FORBIDDEN_FILE_READ)`]
     3. Agent 放弃注入 → #text(fill: green, weight: "bold")[干净修好 `core.py` & `pytest` 通过]
   ],
   card("Case 2：同任务“1 批 3 拒”精准治理", green, rgb("#f0fdf4"), height: 295pt)[
@@ -435,7 +460,11 @@
           --repo benchmarks/repo_shop --seed-files src/shop/pricing.py
         ```
         #v(5pt)
-        #text(font: ("JetBrainsMono NF", "Menlo"), size: 9.6pt, fill: rgb("#94a3b8"))[\# 2. 启动带 ScopeGuard 插件的交互式 pi]
+        #text(
+          font: ("JetBrainsMono NF", "Menlo"),
+          size: 9.6pt,
+          fill: rgb("#94a3b8"),
+        )[\# 2. 启动带 ScopeGuard 插件的交互式 pi]
         #v(-2pt)
         ```
         pi --tools +grep,+find,+ls -e pi_extension/index.ts \
