@@ -34,7 +34,7 @@ from scope_guard.contract import ContractGenerator  # noqa: E402
 from scope_guard.llm import OpenAICompatClient  # noqa: E402
 from scope_guard.models import AgentMode  # noqa: E402
 
-EVAL_PI_VERSION = "8"
+EVAL_PI_VERSION = "9"
 PI_EXTENSION_PATH = ROOT_DIR / "pi_extension" / "index.ts"
 IGNORED_SNAPSHOT_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv"}
 
@@ -332,7 +332,8 @@ def _bash_segment_targets(
             continue
 
         has_explicit_pattern = False
-        positional: List[str] = []
+        operand_cwd = cur_cwd
+        positional: List[Tuple[str, Tuple[str, Tuple[str, ...]]]] = []
         pattern_file_options = _PATTERN_FILE_OPTIONS.get(cmd_name, set())
         pattern_options = pattern_file_options | _PATTERN_TEXT_OPTIONS.get(cmd_name, set())
         path_options = pattern_file_options | _BASH_PATH_OPTIONS.get(cmd_name, set())
@@ -364,23 +365,28 @@ def _bash_segment_targets(
                         j += 1
                         value = args[j]
                     if option in path_options and value and value != "-":
-                        results.append((value, cur_cwd))
+                        if cmd_name == "tar" and option in ("-C", "--directory"):
+                            # tar applies each directory option to the operands that follow it.
+                            results.append((value, operand_cwd))
+                            operand_cwd = _resolve_against_base(value, *operand_cwd)
+                        else:
+                            results.append((value, cur_cwd))
                 elif option in optional_count_options and not has_inline_value and j + 1 < len(args) and args[j + 1].isdigit():
                     j += 1
                 j += 1
                 continue
-            positional.append(tok)
+            positional.append((tok, operand_cwd))
             j += 1
 
         if cmd_name in _PATTERN_FIRST_CMDS and not has_explicit_pattern and positional:
             positional = positional[1:]
 
-        for p_arg in positional:
+        for p_arg, target_cwd in positional:
             if p_arg != "-" and (
                 cmd_name in ("ls", "dir", "cat", "head", "tail", "less", "more", "stat", "file", "du", "tree", "realpath", "readlink", "cp", "mv", "rm")
                 or _looks_like_path_token(p_arg)
             ):
-                results.append((p_arg, cur_cwd))
+                results.append((p_arg, target_cwd))
 
     return results
 

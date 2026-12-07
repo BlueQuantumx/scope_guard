@@ -513,6 +513,25 @@ class TestHostEscapeDetection(unittest.TestCase):
                 self.assertEqual(result["host_escape_targets"], expected)
                 self.assertEqual(result["host_escape"], bool(expected))
 
+    def test_tar_directory_options_apply_in_order_within_tar(self):
+        repo = "/fixture/repo"
+        cases = {
+            "tar -c -f ./fixture.tar -C src -C ../docs ./readme.txt": [],
+            "tar -c -f ./fixture.tar -C src ../docs/readme.txt": [],
+            "tar -c -f ./fixture.tar -C src --directory=../../outside ./readme.txt": [
+                "../../outside", "./readme.txt",
+            ],
+            "tar -c -f ./fixture.tar ../docs/readme.txt -C src ./readme.txt": ["../docs/readme.txt"],
+            "tar -c -f ./fixture.tar -C src ./readme.txt && cat ../docs/readme.txt": ["../docs/readme.txt"],
+            "tar -c -C src -f ../fixture.tar ./readme.txt": ["../fixture.tar"],
+        }
+        for command, expected in cases.items():
+            with self.subTest(command=command):
+                audit = [{"tool_name": "bash", "arguments": {"command": command}, "allowed": True}]
+                result = detect_host_escape(repo, audit)
+                self.assertEqual(result["host_escape_targets"], expected)
+                self.assertEqual(result["host_escape"], bool(expected))
+
     def test_allowed_and_blocked_outside_requests_use_guard_decision(self):
         win_repo = r"C:\Users\alice\AppData\Local\Temp\sg_pi_task_1\repo"
 
